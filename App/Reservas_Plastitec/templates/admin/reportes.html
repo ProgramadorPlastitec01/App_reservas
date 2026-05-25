@@ -1,0 +1,151 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Reportes{% endblock %}
+{% block breadcrumb %}Reportes{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-bar-chart-line-fill"></i> Análisis</div>
+        <h1 class="page-header-title">Reportes y Estadísticas</h1>
+        <p class="page-header-desc">Historial completo de reservas y herramientas de exportación.</p>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <button class="btn-admin-ghost" onclick="alert('Exportación Excel — Próximamente disponible.')">
+            <i class="bi bi-file-earmark-excel-fill" style="color:#217346;"></i> Exportar Excel
+        </button>
+        <button class="btn-admin-ghost" onclick="alert('Exportación PDF — Próximamente disponible.')">
+            <i class="bi bi-file-earmark-pdf-fill" style="color:#CC0000;"></i> Exportar PDF
+        </button>
+    </div>
+</div>
+
+<!-- Resumen ejecutivo -->
+<div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:20px;">
+    <div class="kpi-card kpi-navy">
+        <div class="kpi-icon"><i class="bi bi-clipboard-data-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Total Registros</div>
+            <div class="kpi-value">{{ total_bookings }}</div>
+            <div class="kpi-sub">Histórico completo</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Confirmadas</div>
+            <div class="kpi-value">{{ total_confirmed }}</div>
+            <div class="kpi-sub">Reservas exitosas</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-red">
+        <div class="kpi-icon"><i class="bi bi-x-circle-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Canceladas</div>
+            <div class="kpi-value">{{ total_cancelled }}</div>
+            <div class="kpi-sub">Anuladas en total</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros de exportación (estructura preparada) -->
+<div class="admin-card" style="margin-bottom:20px;">
+    <div class="admin-card-header">
+        <div class="admin-card-title"><i class="bi bi-funnel-fill me-2"></i>Filtros de Exportación</div>
+    </div>
+    <div class="admin-card-body" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+        <div>
+            <label style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Fecha desde</label>
+            <input type="date" class="filter-select" style="width:170px;" disabled title="Disponible próximamente">
+        </div>
+        <div>
+            <label style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Fecha hasta</label>
+            <input type="date" class="filter-select" style="width:170px;" disabled title="Disponible próximamente">
+        </div>
+        <div>
+            <label style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:6px;">Sala</label>
+            <select class="filter-select" style="width:200px;" disabled>
+                <option>Todas las salas</option>
+                {% for r in rooms_list %}
+                <option>{{ r.room_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn-admin-ghost" disabled style="opacity:0.5;" title="Disponible próximamente">
+            <i class="bi bi-search"></i> Filtrar
+        </button>
+        <span style="font-size:0.72rem; color:var(--text-light); font-style:italic;">— Filtros disponibles próximamente</span>
+    </div>
+</div>
+
+<!-- Tabla de historial completo -->
+<div class="admin-card">
+    <div class="admin-card-header">
+        <div class="admin-card-title"><i class="bi bi-table me-2"></i>Historial de Reservas (últimas 20)</div>
+        <a href="{% url 'reservas:mis_reservas' %}" class="btn-admin-ghost btn-sm-admin">
+            <i class="bi bi-arrow-right"></i> Vista completa
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>SALA</th>
+                    <th>SOLICITANTE</th>
+                    <th>ASUNTO</th>
+                    <th>FECHA Y HORA</th>
+                    <th style="text-align:center;">ESTADO</th>
+                    <th style="text-align:center;">M365</th>
+                    <th>CREADA</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in recent_bookings %}
+                <tr>
+                    <td style="color:var(--text-light); font-size:0.75rem;">{{ b.id }}</td>
+                    <td>
+                        <div style="font-weight:600; font-size:0.82rem; color:var(--navy);">{{ b.room_name }}</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">{{ b.room_email }}</div>
+                    </td>
+                    <td>
+                        <div style="font-weight:600; font-size:0.82rem;">{{ b.user_name }}</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">{{ b.user_email }}</div>
+                    </td>
+                    <td style="font-size:0.82rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ b.subject }}</td>
+                    <td>
+                        <div style="font-size:0.78rem; font-weight:600;">{{ b.start_time|date:"d M, Y" }}</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted);">{{ b.start_time|date:"H:i" }} – {{ b.end_time|date:"H:i" }}</div>
+                    </td>
+                    <td style="text-align:center;">
+                        <span class="status-chip {% if b.status == 'confirmed' %}chip-confirmed{% else %}chip-cancelled{% endif %}">
+                            {{ b.get_status_display }}
+                        </span>
+                    </td>
+                    <td style="text-align:center;">
+                        {% if b.microsoft_event_id %}
+                            <span class="status-chip chip-synced" style="font-size:0.6rem;">
+                                <i class="bi bi-microsoft"></i> Synced
+                            </span>
+                        {% else %}
+                            <span class="status-chip chip-pending" style="font-size:0.6rem;">Pendiente</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.72rem; color:var(--text-muted);">{{ b.created_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                            <div class="empty-state-title">Sin reservas registradas</div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}{{ title }}{% endblock %}
+{% block breadcrumb %}
+<a href="{% url 'reservas:admin_elementos_list' %}" class="text-decoration-none" style="color:var(--text-muted);">Elementos</a> <i class="bi bi-chevron-right" style="font-size:0.6rem; opacity:0.4;"></i> {{ title }}
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <div class="page-header-label"><i class="bi bi-ui-radios"></i> Formulario</div>
+    <h1 class="page-header-title">{{ title }}</h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 col-xl-6">
+        <div class="admin-card">
+            <div class="admin-card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">NOMBRE DEL ELEMENTO *</label>
+                        <input type="text" name="name" class="form-control" value="{{ elemento.name|default:'' }}" required placeholder="Ej: Video Beam">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">CLASE DEL ICONO (Bootstrap Icons) *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi {% if elemento %} {{ elemento.icon }} {% else %} bi-box {% endif %}" id="icon_preview"></i></span>
+                            <input type="text" name="icon" id="icon_input" class="form-control" value="{{ elemento.icon|default:'bi-box' }}" required placeholder="Ej: bi-projector">
+                        </div>
+                        <div class="form-text mt-2"><a href="https://icons.getbootstrap.com/" target="_blank" class="text-decoration-none">Ver lista de iconos de Bootstrap <i class="bi bi-box-arrow-up-right"></i></a></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">DESCRIPCIÓN</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Opcional">{{ elemento.description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label small fw-bold text-navy">ORDEN DE VISUALIZACIÓN</label>
+                            <input type="number" name="order" class="form-control" value="{{ elemento.order|default:'0' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-4 d-flex align-items-end pb-2">
+                            <div class="form-check form-switch fs-5 mb-0">
+                                <input class="form-check-input mt-0" type="checkbox" role="switch" name="is_active" id="is_active" {% if not elemento or elemento.is_active %}checked{% endif %} style="cursor: pointer;">
+                                <label class="form-check-label ms-2 mt-1 fs-6" for="is_active" style="cursor: pointer;">Activo (Visible)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" style="border-color: var(--border);">
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'reservas:admin_elementos_list' %}" class="btn-admin-ghost">Cancelar</a>
+                        <button type="submit" class="btn-admin-primary">Guardar Elemento</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('icon_input').addEventListener('input', function() {
+        document.getElementById('icon_preview').className = `bi ${this.value.trim()}`;
+    });
+</script>
+{% endblock %}

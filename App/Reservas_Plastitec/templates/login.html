@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Acceso Corporativo - Pastitec Salas{% endblock %}
+
+{% block content %}
+{% load static %}
+<div class="row justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="col-md-10 col-lg-5">
+        <div class="login-container">
+            <div class="login-header">
+                <img src="{% static 'img/logo.png' %}" alt="Logo Pastitec" style="height: 80px; margin-bottom: 1rem; border-radius: 12px; background-color: white; padding: 10px;">
+                <h2 class="serif-title text-white mb-0">Portal de Acceso</h2>
+                <p class="text-white-50 small mt-2">Identifícate para gestionar tus espacios</p>
+            </div>
+            <div class="login-body">
+                {% if form.errors %}
+                    <div class="alert alert-danger border-0 shadow-sm rounded-3 py-2 mb-4 d-flex align-items-center">
+                        <i class="bi bi-exclamation-circle-fill me-2"></i>
+                        <small>Credenciales incorrectas. Por favor, intente de nuevo.</small>
+                    </div>
+                {% endif %}
+
+                {% if next %}
+                    <div class="alert alert-info border-0 shadow-sm rounded-3 py-2 mb-4 d-flex align-items-center">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <small>Se requiere autenticación para acceder a este recurso.</small>
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label for="id_username" class="form-label text-navy fw-bold small mb-2 text-uppercase letter-spacing-1">Nombre de Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="bi bi-person text-muted"></i></span>
+                            <input type="text" name="username" class="form-control" id="id_username" placeholder="ej. jdoe" required>
+                        </div>
+                    </div>
+                    <div class="mb-5">
+                        <label for="id_password" class="form-label text-navy fw-bold small mb-2 text-uppercase letter-spacing-1">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="bi bi-key text-muted"></i></span>
+                            <input type="password" name="password" class="form-control" id="id_password" placeholder="••••••••" required>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg shadow">
+                            Iniciar Sesión <i class="bi bi-box-arrow-in-right ms-2"></i>
+                        </button>
+                    </div>
+                    
+                    <input type="hidden" name="next" value="{{ next }}">
+                </form>
+                
+                <div class="text-center mt-5 pt-3 border-top border-light">
+                    <p class="text-muted small mb-0">¿Problemas de acceso? Contacta al equipo de IT.</p>
+                    <a href="#" class="text-gold small fw-bold mt-2 d-inline-block">Recuperar Acceso</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .letter-spacing-1 { letter-spacing: 1px; }
+    .text-navy { color: var(--navy-primary); }
+    .text-gold { color: var(--gold-accent); }
+    .input-group-text { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+    .form-control { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+</style>
+{% endblock %}

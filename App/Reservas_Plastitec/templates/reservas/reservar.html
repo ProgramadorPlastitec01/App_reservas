@@ -1,0 +1,430 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reservar {{ room_name }} - Pastitec Salas{% endblock %}
+
+{% block extra_css %}
+<style>
+    .availability-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .time-slot {
+        padding: 12px;
+        border-radius: var(--radius-md);
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid var(--border-subtle);
+    }
+
+    .slot-available {
+        background-color: var(--status-available-bg);
+        color: var(--status-available);
+        border-color: rgba(31, 110, 76, 0.1);
+    }
+
+    .slot-available:hover {
+        background-color: var(--status-available);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .slot-occupied {
+        background-color: var(--status-occupied-bg);
+        color: var(--status-occupied);
+        border-color: rgba(211, 84, 0, 0.1);
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    .slot-selected {
+        background-color: var(--navy-primary) !important;
+        color: white !important;
+        border-color: var(--navy-primary) !important;
+        box-shadow: 0 4px 10px rgba(31, 58, 52, 0.2);
+    }
+
+    .booking-summary {
+        background-color: #f8f9fa;
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        border: 1px solid var(--divider);
+    }
+
+    .step-number {
+        width: 30px;
+        height: 30px;
+        background: var(--gold-accent);
+        color: white;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.9rem;
+        margin-right: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'reservas:home' %}" class="text-gold">Inicio</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Reservar Sala</li>
+            </ol>
+        </nav>
+        <h1 class="display-5 fw-bold">{{ room_name }}</h1>
+        <p class="text-muted"><i class="bi bi-building-fill me-2"></i>{{ room_email }}</p>
+    </div>
+</div>
+
+<div class="row g-5">
+    <!-- Columna Izquierda: Disponibilidad Real -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-premium p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="serif-title mb-0"><span class="step-number">1</span>Selección de Horario</h4>
+                <span class="badge bg-light text-muted border px-3 py-2 rounded-pill" style="font-size: 0.7rem;">
+                    <i class="bi bi-info-circle me-1"></i> Máx. 6 horas
+                </span>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-uppercase">Fecha de Reserva</label>
+                    <input type="date" id="reservation_date" class="form-control" value="{{ today }}" min="{{ today }}">
+                </div>
+            </div>
+
+            <div id="availability_container">
+                <div class="text-center py-5" id="loading_spinner" style="display: none;">
+                    <div class="spinner-border text-gold" role="status">
+                        <span class="visually-hidden">Cargando disponibilidad...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Consultando calendario de Microsoft Outlook...</p>
+                </div>
+
+                <div id="slots_wrapper">
+                    <div class="d-flex align-items-center mb-3">
+                        <span class="me-3 small text-muted"><i class="bi bi-circle-fill text-success me-1"></i>
+                            Libre</span>
+                        <span class="small text-muted"><i class="bi bi-circle-fill text-warning me-1"></i> Ocupado /
+                            Reservado</span>
+                    </div>
+                    <div class="availability-grid" id="slots_grid">
+                        <!-- Generado dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna Derecha: Detalles -->
+    <div class="col-lg-5">
+        <div class="booking-summary sticky-top" style="top: 100px;">
+            <h4 class="serif-title mb-4"><span class="step-number">2</span>Registro de Reserva</h4>
+
+            <form action="{% url 'reservas:process_booking' %}" method="POST" id="booking_form">
+                {% csrf_token %}
+                <input type="hidden" name="room_email" value="{{ room_email }}">
+                <input type="hidden" name="room_name" value="{{ room_name }}">
+                <input type="hidden" name="date" id="form_date">
+                <input type="hidden" name="start_time" id="form_start">
+                <input type="hidden" name="end_time" id="form_end">
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">SOLICITANTE</label>
+                    <input type="text" name="user_name" class="form-control" placeholder="Ingrese su nombre completo"
+                        required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">CORREO CORPORATIVO</label>
+                    <input type="email" name="user_email" id="user_email" class="form-control"
+                        placeholder="usuario@plastitec.co" required>
+                    <div id="email_error" class="text-danger small mt-1" style="display: none;">
+                        <i class="bi bi-shield-lock-fill me-1"></i> Se requiere dominio @plastitec-sa.com o
+                        @plastitec.co
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">ASUNTO / MOTIVO</label>
+                    <input type="text" name="subject" class="form-control" placeholder="Ej: Comité de Gerencia"
+                        required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold">DESCRIPCIÓN ADICIONAL</label>
+                    <textarea name="description" class="form-control" rows="2" placeholder="Opcional..."></textarea>
+                </div>
+
+                {% if elementos_disponibles %}
+                <div class="mb-4">
+                    <label class="form-label small fw-bold">ELEMENTOS REQUERIDOS <span class="text-muted fw-normal">(Opcional)</span></label>
+                    <div class="elementos-chips-grid">
+                        {% for elem in elementos_disponibles %}
+                        <label class="elemento-chip">
+                            <input type="checkbox" name="elementos" value="{{ elem.id }}" hidden>
+                            <i class="bi {{ elem.icon }}"></i> {{ elem.name }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="bg-white p-3 rounded-3 border mb-4 shadow-sm" id="selection_preview" style="display: none;">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="icon-box"><i class="bi bi-calendar-check-fill text-gold"></i></div>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">HORARIO SELECCIONADO</small>
+                            <span class="fw-bold text-navy" id="preview_time">--:--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-3" id="btn_confirm" disabled>
+                    CONFIRMAR EN MICROSOFT 365 <i class="bi bi-microsoft ms-2"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const roomEmail = "{{ room_email }}";
+    const dateInput = document.getElementById('reservation_date');
+    const slotsGrid = document.getElementById('slots_grid');
+    const loadingSpinner = document.getElementById('loading_spinner');
+    const slotsWrapper = document.getElementById('slots_wrapper');
+    const emailInput = document.getElementById('user_email');
+    const emailError = document.getElementById('email_error');
+    const allowedDomains = ['@plastitec-sa.com', '@plastitec.co'];
+
+    let selectedStart = null;
+    let selectedEnd = null;
+
+    function validateEmail(email) {
+        return allowedDomains.some(domain => email.toLowerCase().endsWith(domain));
+    }
+
+    emailInput.addEventListener('input', () => {
+        if (emailInput.value && !validateEmail(emailInput.value)) {
+            emailError.style.display = 'block';
+            emailInput.classList.add('is-invalid');
+        } else {
+            emailError.style.display = 'none';
+            emailInput.classList.remove('is-invalid');
+        }
+        checkFormValidity();
+    });
+
+    function fetchAvailability() {
+        const selectedDate = dateInput.value;
+        if (!selectedDate) return;
+
+        document.getElementById('form_date').value = selectedDate;
+        loadingSpinner.style.display = 'block';
+        slotsWrapper.style.opacity = '0.3';
+
+        // Reset selection on date change
+        selectedStart = null;
+        selectedEnd = null;
+        updatePreview();
+
+        fetch(`{% url 'reservas:api_availability' %}?email=${encodeURIComponent(roomEmail)}&date=${selectedDate}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                renderSlots(data.events);
+                loadingSpinner.style.display = 'none';
+                slotsWrapper.style.opacity = '1';
+            })
+            .catch(err => {
+                console.error(err);
+                slotsGrid.innerHTML = `<div class="col-12 p-4 bg-danger bg-opacity-10 text-danger rounded-3">
+                    <i class="bi bi-exclamation-octagon-fill me-2"></i> 
+                    Error de sincronización: ${err.message}
+                </div>`;
+                loadingSpinner.style.display = 'none';
+                slotsWrapper.style.opacity = '1';
+            });
+    }
+
+    function renderSlots(events) {
+        slotsGrid.innerHTML = '';
+        const startTime = 7;  // 7 AM
+        const endTime = 20;   // 8 PM
+
+        const slotsData = [];
+
+        for (let h = startTime; h < endTime; h++) {
+            for (let m of ['00']) {
+                const timeStr = `${h.toString().padStart(2, '0')}:${m}`;
+                const nextTimeStr = `${(h + 1).toString().padStart(2, '0')}:00`;
+
+                const isOccupied = events.some(event => {
+                    const eventStart = new Date(event.start.dateTime);
+                    const eventEnd = new Date(event.end.dateTime);
+                    const slotStart = new Date(`${dateInput.value}T${timeStr}:00`);
+                    const slotEnd = new Date(`${dateInput.value}T${nextTimeStr}:00`);
+                    return (slotStart < eventEnd && slotEnd > eventStart);
+                });
+
+                slotsData.push({ start: timeStr, end: nextTimeStr, occupied: isOccupied });
+            }
+        }
+
+        slotsData.forEach((slotData, index) => {
+            const slot = document.createElement('div');
+            slot.className = slotData.occupied ? 'time-slot slot-occupied' : 'time-slot slot-available';
+            slot.innerHTML = `<span>${slotData.start}</span>`;
+            slot.dataset.start = slotData.start;
+            slot.dataset.end = slotData.end;
+            slot.dataset.index = index;
+
+            if (!slotData.occupied) {
+                slot.onclick = () => handleSlotClick(index, slotsData);
+            }
+            slotsGrid.appendChild(slot);
+        });
+    }
+
+    function handleSlotClick(index, slotsData) {
+        const clickedSlot = slotsData[index];
+
+        if (!selectedStart || (selectedStart && selectedEnd)) {
+            // New selection
+            selectedStart = clickedSlot.start;
+            selectedEnd = null;
+        } else {
+            // Selecting the end
+            const startIndex = slotsData.findIndex(s => s.start === selectedStart);
+            const endIndex = index;
+
+            if (endIndex < startIndex) {
+                selectedEnd = selectedStart;
+                selectedStart = clickedSlot.start;
+            } else if (endIndex === startIndex) {
+                selectedEnd = clickedSlot.end;
+            } else {
+                selectedEnd = clickedSlot.start;
+            }
+
+            // Recalculate range for validation
+            let first = slotsData.findIndex(s => s.start === selectedStart);
+            let last = slotsData.findIndex(s => s.start === selectedEnd || s.end === selectedEnd);
+            if (selectedEnd === slotsData[last].start && last > first) last--; // Range is inclusive of blocks
+
+            let hasConflict = false;
+            for (let i = first; i <= last; i++) {
+                if (slotsData[i].occupied) hasConflict = true;
+            }
+
+            // Validate max 6 hours (6 slots of 60 mins)
+            const durationSlots = last - first + 1;
+            if (durationSlots > 6) {
+                alert("La duración máxima es de 6 horas.");
+                selectedStart = slotsData[first].start;
+                selectedEnd = null;
+            } else if (hasConflict) {
+                alert("El rango seleccionado contiene horarios ocupados.");
+                selectedStart = null;
+                selectedEnd = null;
+            }
+        }
+
+        updateUI(slotsData);
+        updatePreview();
+        checkFormValidity();
+    }
+
+    function updateUI(slotsData) {
+        const slots = document.querySelectorAll('.time-slot');
+        const startIndex = slotsData.findIndex(s => s.start === selectedStart);
+        const endIndex = selectedEnd ? slotsData.findIndex(s => s.end === selectedEnd) : -1;
+
+        slots.forEach((slot, i) => {
+            slot.classList.remove('slot-selected');
+            if (selectedStart && !selectedEnd) {
+                if (i === startIndex) slot.classList.add('slot-selected');
+            } else if (selectedStart && selectedEnd) {
+                if (i >= startIndex && i <= endIndex) slot.classList.add('slot-selected');
+            }
+        });
+    }
+
+    function updatePreview() {
+        const preview = document.getElementById('selection_preview');
+        const text = document.getElementById('preview_time');
+        const btn = document.getElementById('btn_confirm');
+
+        if (selectedStart && selectedEnd) {
+            preview.style.display = 'block';
+            text.innerText = `${selectedStart} - ${selectedEnd} (${dateInput.value})`;
+            document.getElementById('form_start').value = selectedStart;
+            document.getElementById('form_end').value = selectedEnd;
+        } else if (selectedStart) {
+            preview.style.display = 'block';
+            text.innerText = `Desde ${selectedStart} (Seleccione hora fin)`;
+            document.getElementById('form_start').value = selectedStart;
+        } else {
+            preview.style.display = 'none';
+        }
+    }
+
+    function checkFormValidity() {
+        const btn = document.getElementById('btn_confirm');
+        const nameInput = document.querySelector('input[name="user_name"]');
+        const subjectInput = document.querySelector('input[name="subject"]');
+
+        const isNameValid = nameInput.value.trim().length > 0;
+        const isSubjectValid = subjectInput.value.trim().length > 0;
+        const isEmailValid = validateEmail(emailInput.value);
+        const isRangeSelected = !!(selectedStart && selectedEnd);
+
+        // Habilitar solo si todo es correcto
+        btn.disabled = !(isNameValid && isSubjectValid && isEmailValid && isRangeSelected);
+
+        if (!btn.disabled) {
+            btn.classList.remove('btn-secondary');
+            btn.classList.add('btn-primary');
+        } else {
+            btn.classList.add('btn-secondary');
+            btn.classList.remove('btn-primary');
+        }
+    }
+
+    // Escuchar cambios en todos los campos para validar en tiempo real
+    document.querySelectorAll('#booking_form input').forEach(input => {
+        input.addEventListener('input', checkFormValidity);
+    });
+
+    dateInput.addEventListener('change', fetchAvailability);
+    window.addEventListener('load', fetchAvailability);
+
+    // Lógica visual de los chips de elementos
+    document.querySelectorAll('.elemento-chip input').forEach(input => {
+        input.addEventListener('change', function() {
+            if (this.checked) {
+                this.parentElement.classList.add('selected');
+            } else {
+                this.parentElement.classList.remove('selected');
+            }
+        });
+    });
+</script>
+{% endblock %}

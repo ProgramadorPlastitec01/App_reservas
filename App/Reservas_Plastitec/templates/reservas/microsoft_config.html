@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Conexión Microsoft 365 - Pastitec Salas{% endblock %}
+
+{% block content %}
+<div class="row mb-5 align-items-center">
+    <div class="col-md-8">
+        <span class="text-gold fw-bold small text-uppercase letter-spacing-1 mb-2 d-block">Administración Técnica</span>
+        <h1 class="display-5 fw-bold mb-2">Conexión Microsoft 365</h1>
+        <p class="text-muted">Integración nativa para la sincronización de salas y recursos corporativos.</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        {% if connection_success %}
+            <div class="badge-status badge-available shadow-sm px-4">
+                <span class="status-dot dot-available"></span> CONECTADO A GRAPH API
+            </div>
+        {% else %}
+            <div class="badge-status badge-occupied shadow-sm px-4">
+                <span class="status-dot dot-occupied"></span> ERROR DE CONEXIÓN
+            </div>
+        {% if connection_message and "Client Secret" in connection_message %}
+            <div class="mt-2"><small class="text-danger fw-bold"><i class="bi bi-key-fill"></i> Falta Secret Key</small></div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Status Overview -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-premium h-100 rounded-4 overflow-hidden">
+            <div class="bg-navy p-4 text-white">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="p-3 bg-white bg-opacity-10 rounded-3 me-3">
+                        <i class="bi bi-microsoft fs-3"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 serif-title text-white">Microsoft Azure</h5>
+                        <small class="opacity-50">Configuración AD</small>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-4">
+                    <label class="text-muted small fw-bold text-uppercase mb-2 d-block">Resultado de Autenticación</label>
+                    <div class="alert {% if connection_success %}alert-success{% else %}alert-danger{% endif %} border-0 py-3 rounded-3 small shadow-sm">
+                        <i class="bi {% if connection_success %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} me-2"></i>
+                        {{ connection_message }}
+                    </div>
+                </div>
+                
+                <div class="border-top pt-4">
+                    <h6 class="text-navy fw-bold small text-uppercase mb-3">Detalles Técnicos</h6>
+                    <ul class="list-unstyled small">
+                        <li class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Protocolo:</span>
+                            <span class="fw-medium">OAuth 2.0 (Client Credentials)</span>
+                        </li>
+                        <li class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Alcance:</span>
+                            <span class="fw-medium text-gold">Place.Read.All</span>
+                        </li>
+                        <li class="d-flex justify-content-between">
+                            <span class="text-muted">Proveedor:</span>
+                            <span class="fw-medium">MS Graph V1.0 / Beta</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-premium rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-0 py-4 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="serif-title mb-0">Salas Detectadas en el Tenant</h5>
+                <button class="btn btn-sm btn-outline-gold px-3"><i class="bi bi-arrow-clockwise me-2"></i>Sincronizar Recursos</button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4 text-navy small fw-bold py-3">IDENTIFICADOR</th>
+                                <th class="text-navy small fw-bold py-3">NOMBRE DE LA SALA</th>
+                                <th class="text-navy small fw-bold py-3">CORREO ASOCIADO</th>
+                                <th class="text-end pe-4 text-navy small fw-bold py-3">ESTADO MS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for room in ms_rooms %}
+                            <tr style="cursor: pointer;">
+                                <td class="ps-4"><code class="text-muted small">{{ room.id|truncatechars:10 }}</code></td>
+                                <td class="fw-bold text-navy">{{ room.displayName }}</td>
+                                <td class="text-muted small">{{ room.emailAddress }}</td>
+                                <td class="text-end pe-4">
+                                    <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill" style="font-size: 0.7rem;">SINCRO OK</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <div class="py-4">
+                                        <i class="bi bi-database-slash display-4 text-muted opacity-25 mb-3"></i>
+                                        <p class="text-muted small fw-bold">Sin datos disponibles de Microsoft Graph</p>
+                                        {% if not connection_success %}
+                                        <small class="text-muted">Asegúrese de configurar correctamente ID_Azure.txt</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-navy { background-color: var(--navy-primary); }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .text-gold { color: var(--gold-accent); }
+    .serif-title { font-family: var(--font-serif); }
+    .letter-spacing-1 { letter-spacing: 1.5px; }
+</style>
+{% endblock %}

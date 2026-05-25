@@ -1,0 +1,146 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Salas{% endblock %}
+{% block breadcrumb %}Salas{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-door-open-fill"></i> Gestión</div>
+        <h1 class="page-header-title">Salas Corporativas</h1>
+        <p class="page-header-desc">
+            <span style="font-weight:600; color:var(--navy);">{{ total_rooms }}</span>
+            sala{{ total_rooms|pluralize }} sincronizada{{ total_rooms|pluralize }} con Microsoft 365
+            {% if ms_connected %}
+                &nbsp;<span class="status-chip chip-synced" style="font-size:0.65rem;"><i class="bi bi-check-circle-fill"></i> Conectado</span>
+            {% else %}
+                &nbsp;<span class="status-chip chip-cancelled" style="font-size:0.65rem;"><i class="bi bi-x-circle-fill"></i> Sin conexión M365</span>
+            {% endif %}
+        </p>
+    </div>
+    <a href="{% url 'reservas:admin_microsoft' %}" class="btn-admin-ghost">
+        <i class="bi bi-microsoft"></i> Ver configuración M365
+    </a>
+</div>
+
+{% if not ms_connected %}
+<div class="admin-alert admin-alert-error" style="margin-bottom:20px;">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    No hay conexión con Microsoft 365. Las salas mostradas provienen del último caché disponible.
+    <a href="{% url 'reservas:admin_microsoft' %}" style="color:inherit; font-weight:700; margin-left:8px;">Revisar configuración →</a>
+</div>
+{% endif %}
+
+{% if rooms %}
+<!-- Grid de tarjetas de salas -->
+<div class="room-admin-grid">
+    {% for room in rooms %}
+    <div class="room-admin-card">
+
+        <!-- Header de la tarjeta -->
+        <div class="room-admin-header">
+            <div class="room-admin-icon
+                {% if room.is_occupied %}room-status-occupied{% else %}room-status-free{% endif %}"
+                style="border-radius:var(--radius-sm); {% if room.color %}color: {{ room.color }}; background-color: {{ room.color }}20; border: none;{% endif %}">
+                <i class="bi bi-{% if room.is_occupied %}door-closed-fill{% else %}door-open-fill{% endif %}"></i>
+            </div>
+            <div style="flex:1; min-width:0;">
+                <div class="room-admin-name">
+                    {{ room.name }}
+                    {% if not room.is_active %}
+                        <span class="badge bg-danger-subtle text-danger ms-1" style="font-size: 0.6rem;">INACTIVA</span>
+                    {% endif %}
+                </div>
+                <div class="room-admin-email">{{ room.email }}</div>
+            </div>
+            <span class="status-chip {% if room.is_occupied %}chip-cancelled{% else %}chip-progress{% endif %}"
+                  style="font-size:0.62rem; flex-shrink:0;">
+                {% if room.is_occupied %}
+                    <i class="bi bi-record-circle-fill"></i> Ocupada
+                {% else %}
+                    <i class="bi bi-check-circle-fill"></i> Libre
+                {% endif %}
+            </span>
+        </div>
+
+        <!-- Estadísticas de la sala -->
+        <div class="room-stats-row">
+            <div class="room-stat">
+                <div class="room-stat-value">{{ room.capacity }}</div>
+                <div class="room-stat-label">Aforo</div>
+            </div>
+            <div class="room-stat">
+                <div class="room-stat-value">{{ room.bookings_month }}</div>
+                <div class="room-stat-label">Este mes</div>
+            </div>
+            <div class="room-stat">
+                <div class="room-stat-value">{{ room.total_bookings }}</div>
+                <div class="room-stat-label">Total</div>
+            </div>
+        </div>
+
+        <!-- Info adicional -->
+        <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem;">
+                <span style="color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+                    <i class="bi bi-geo-alt" style="color:var(--gold);"></i> {{ room.location }}
+                </span>
+                {% if room.cancelled_count > 0 %}
+                <span style="color:var(--status-err); font-size:0.7rem;">
+                    <i class="bi bi-x-circle"></i> {{ room.cancelled_count }} cancelada{{ room.cancelled_count|pluralize }}
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Barra de utilización visual -->
+            {% if room.total_bookings > 0 %}
+            {% widthratio room.bookings_month room.total_bookings 100 as usage_pct %}
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:var(--text-light); margin-bottom:4px;">
+                    <span>Utilización mensual</span>
+                    <span>{{ usage_pct|default:"0" }}%</span>
+                </div>
+                <div style="height:4px; background:var(--border); border-radius:4px; overflow:hidden;">
+                    <div style="height:100%; width:{{ usage_pct|default:"0" }}%; background:linear-gradient(90deg, var(--navy), var(--gold)); border-radius:4px; transition:width 0.6s ease;"></div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Acciones -->
+        <div style="display:flex; gap:8px; padding-top:4px; border-top:1px solid var(--border);">
+            <a href="{% url 'reservas:calendario_general' %}?room={{ room.email }}"
+               class="btn-admin-ghost btn-sm-admin" style="flex:1; justify-content:center;">
+                <i class="bi bi-calendar3"></i> Ver calendario
+            </a>
+            <a href="{% url 'reservas:admin_reservas' %}?room={{ room.email }}"
+               class="btn-admin-primary btn-sm-admin" style="flex:1; justify-content:center;">
+                <i class="bi bi-list-ul"></i> Ver reservas
+            </a>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- Empty state -->
+<div class="admin-card">
+    <div class="admin-card-body" style="padding:60px;">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-door-open"></i></div>
+            <div class="empty-state-title">No hay salas disponibles</div>
+            <div class="empty-state-desc">
+                No se detectaron salas en el tenant de Microsoft 365 o la conexión no está activa.
+            </div>
+            <div style="margin-top:20px;">
+                <a href="{% url 'reservas:admin_microsoft' %}" class="btn-admin-gold">
+                    <i class="bi bi-microsoft"></i> Configurar Microsoft 365
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

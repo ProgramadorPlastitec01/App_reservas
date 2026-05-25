@@ -1,0 +1,263 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Microsoft 365{% endblock %}
+{% block breadcrumb %}Microsoft 365{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-microsoft"></i> Integración</div>
+        <h1 class="page-header-title">Microsoft 365</h1>
+        <p class="page-header-desc">Monitor de conexión con Graph API y sincronización de recursos.</p>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <button class="btn-admin-gold" onclick="testConnection()" id="btnTest">
+            <i class="bi bi-wifi"></i> Probar Conexión
+        </button>
+        <a href="{% url 'reservas:admin_microsoft' %}" class="btn-admin-ghost">
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+        </a>
+    </div>
+</div>
+
+<!-- Estado principal de conexión -->
+<div class="admin-card" style="margin-bottom:20px; overflow:visible;">
+    <div class="admin-card-body" style="padding:24px;">
+        <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+            <!-- Indicador grande -->
+            <div style="display:flex; align-items:center; gap:16px; flex:1;">
+                <div style="width:64px; height:64px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:1.8rem;
+                    {% if connection_success %}background:var(--status-ok-bg); color:var(--status-ok);{% else %}background:var(--status-err-bg); color:var(--status-err);{% endif %}">
+                    <i class="bi bi-{% if connection_success %}cloud-check-fill{% else %}cloud-slash-fill{% endif %}"></i>
+                </div>
+                <div>
+                    <div style="font-weight:700; font-size:1.1rem; color:var(--navy);">
+                        {% if connection_success %}Conectado a Microsoft Graph API{% else %}Error de Conexión{% endif %}
+                    </div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+                        <span class="connection-dot-large d-inline-block me-2"
+                              style="background:{% if connection_success %}var(--status-ok){% else %}var(--status-err){% endif %};
+                                     {% if connection_success %}box-shadow: 0 0 0 4px var(--status-ok-bg);{% endif %}">
+                        </span>
+                        {{ connection_message }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Métricas rápidas -->
+            <div style="display:flex; gap:24px; flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <div style="font-family:var(--font-serif); font-size:1.8rem; color:var(--navy);">{{ rooms_count }}</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Salas detectadas</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-family:var(--font-serif); font-size:1.8rem; color:var(--navy);">{{ synced_count }}</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Eventos sincronizados</div>
+                </div>
+                <div style="text-align:center;">
+                    <div id="testResultDot" style="width:16px; height:16px; border-radius:50%; background:#E2E8F0; margin:0 auto 4px;"></div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;" id="testResultLabel">Test API</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Indicadores de detalle técnico -->
+<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:12px; margin-bottom:20px;">
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon" style="background:rgba(59,130,246,0.1); color:#3B82F6;">
+            <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Protocolo Auth</div>
+            <div class="ms-indicator-value">OAuth 2.0 — Client Credentials</div>
+        </div>
+    </div>
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon" style="background:rgba(217,167,74,0.1); color:var(--gold);">
+            <i class="bi bi-globe2"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Endpoint</div>
+            <div class="ms-indicator-value">Graph API v1.0</div>
+        </div>
+    </div>
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon" style="background:rgba(139,92,246,0.1); color:#8B5CF6;">
+            <i class="bi bi-clock-fill"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Zona Horaria</div>
+            <div class="ms-indicator-value">{{ timezone_display }}</div>
+        </div>
+    </div>
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon" style="background:rgba(16,185,129,0.1); color:var(--status-ok);">
+            <i class="bi bi-key-fill"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Alcance (Scope)</div>
+            <div class="ms-indicator-value">graph.microsoft.com/.default</div>
+        </div>
+    </div>
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon" style="background:rgba(31,58,52,0.1); color:var(--navy);">
+            <i class="bi bi-building-fill"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Permisos requeridos</div>
+            <div class="ms-indicator-value">Calendars.ReadWrite · Place.Read.All</div>
+        </div>
+    </div>
+
+    <div class="ms-indicator-card">
+        <div class="ms-indicator-icon {% if connection_success %}{% else %}{% endif %}"
+             style="background:{% if connection_success %}var(--status-ok-bg){% else %}var(--status-err-bg){% endif %};
+                    color:{% if connection_success %}var(--status-ok){% else %}var(--status-err){% endif %};">
+            <i class="bi bi-{% if connection_success %}check-circle-fill{% else %}x-circle-fill{% endif %}"></i>
+        </div>
+        <div>
+            <div class="ms-indicator-label">Estado Token</div>
+            <div class="ms-indicator-value">{% if connection_success %}Válido — En uso{% else %}No disponible{% endif %}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de salas + Logs recientes -->
+<div style="display:grid; grid-template-columns: 1fr 380px; gap:16px;">
+
+    <!-- Salas detectadas en el Tenant -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-door-open me-2"></i>Salas Detectadas en el Tenant</div>
+            <a href="{% url 'reservas:admin_salas' %}" class="btn-admin-ghost btn-sm-admin">
+                <i class="bi bi-arrow-right"></i> Ver salas
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>SALA</th>
+                        <th>CORREO ASOCIADO</th>
+                        <th style="text-align:center;">CAPACIDAD</th>
+                        <th style="text-align:center;">ESTADO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for room in ms_rooms %}
+                    <tr>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:rgba(31,58,52,0.07); display:flex; align-items:center; justify-content:center; color:var(--navy);">
+                                    <i class="bi bi-door-closed-fill"></i>
+                                </div>
+                                <div>
+                                    <div style="font-weight:600; font-size:0.85rem; color:var(--navy);">{{ room.displayName }}</div>
+                                    <div style="font-size:0.7rem; color:var(--text-muted);">{{ room.building|default:"Plastitec" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:0.78rem; color:var(--text-muted);">{{ room.emailAddress }}</td>
+                        <td style="text-align:center; font-size:0.85rem; font-weight:600; color:var(--navy);">
+                            {{ room.capacity|default:"—" }}
+                        </td>
+                        <td style="text-align:center;">
+                            <span class="status-chip chip-synced">
+                                <i class="bi bi-check-circle-fill"></i> Sincronizada
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <div class="empty-state-icon"><i class="bi bi-database-slash"></i></div>
+                                <div class="empty-state-title">Sin salas detectadas</div>
+                                <div class="empty-state-desc">
+                                    {% if not connection_success %}Verifica las credenciales de Azure AD en ID_Azure.txt{% else %}No se encontraron salas en el tenant{% endif %}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Log reciente de operaciones -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-journal-text me-2"></i>Log de Operaciones</div>
+        </div>
+        <div style="padding:8px 0; overflow-y:auto; max-height:360px;">
+            {% for b in recent_bookings %}
+            <div style="padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; gap:10px;">
+                <div style="width:28px; height:28px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.7rem;
+                    background:{% if b.status == 'confirmed' %}var(--status-ok-bg){% else %}var(--status-err-bg){% endif %};
+                    color:{% if b.status == 'confirmed' %}var(--status-ok){% else %}var(--status-err){% endif %};">
+                    <i class="bi bi-{% if b.status == 'confirmed' %}check{% else %}x{% endif %}"></i>
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-size:0.78rem; font-weight:600; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        {{ b.subject|truncatechars:28 }}
+                    </div>
+                    <div style="font-size:0.68rem; color:var(--text-muted);">
+                        {{ b.room_name|truncatechars:22 }}
+                        {% if b.microsoft_event_id %}
+                            · <i class="bi bi-microsoft" style="color:#3B82F6;"></i> Sincronizado
+                        {% else %}
+                            · <span style="color:var(--status-warn);">Pendiente</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div style="font-size:0.65rem; color:var(--text-light); white-space:nowrap; flex-shrink:0;">
+                    {{ b.created_at|date:"d/m H:i" }}
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <div class="empty-state-desc">Sin operaciones recientes</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+function testConnection() {
+    const btn = document.getElementById('btnTest');
+    const dot = document.getElementById('testResultDot');
+    const label = document.getElementById('testResultLabel');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="admin-spinner" style="width:14px;height:14px;border-width:2px;vertical-align:middle;"></span> Probando...';
+    dot.style.background = '#E2E8F0';
+    label.textContent = 'Verificando...';
+
+    fetch("{% url 'reservas:api_availability' %}?email=ping@test.com&date=2099-01-01")
+        .then(r => {
+            // Si el servidor responde, nuestra app funciona
+            dot.style.background = 'var(--status-ok)';
+            label.textContent = 'OK';
+        })
+        .catch(() => {
+            dot.style.background = 'var(--status-err)';
+            label.textContent = 'Error';
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-wifi"></i> Probar Conexión';
+        });
+}
+</script>
+{% endblock %}

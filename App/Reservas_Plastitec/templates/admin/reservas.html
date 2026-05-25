@@ -1,0 +1,434 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Reservas{% endblock %}
+{% block breadcrumb %}Reservas{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-content { padding: 20px 28px; }
+    .cal-body { max-height: calc(100vh - 270px); }
+    @media (max-width: 900px) {
+        .cal-header-row, .cal-body { grid-template-columns: 56px repeat(5, 1fr); }
+    }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header + Toolbar -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-calendar-week-fill"></i> Gestión de Reservas</div>
+        <h1 class="page-header-title">Calendario Semanal</h1>
+        <p class="page-header-desc">
+            <span style="font-weight:600; color:var(--navy);">{{ total_bookings_week }}</span>
+            reserva{{ total_bookings_week|pluralize }} esta semana
+        </p>
+    </div>
+    <a href="{% url 'reservas:home' %}" class="btn-admin-primary">
+        <i class="bi bi-plus-lg"></i> Nueva Reserva
+    </a>
+</div>
+
+<!-- Toolbar: Navegación + Filtros -->
+<div class="admin-card" style="margin-bottom:16px;">
+    <div class="filter-bar">
+        <!-- Navegación semanal -->
+        <a href="?date={{ prev_week }}{% if room_filter %}&room={{ room_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+           class="cal-nav-btn" title="Semana anterior">
+            <i class="bi bi-chevron-left"></i>
+        </a>
+
+        <span class="cal-week-label">{{ week_range }}</span>
+
+        <a href="?date={{ next_week }}{% if room_filter %}&room={{ room_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+           class="cal-nav-btn" title="Semana siguiente">
+            <i class="bi bi-chevron-right"></i>
+        </a>
+
+        <a href="?date={{ today_iso }}{% if room_filter %}&room={{ room_filter }}{% endif %}"
+           class="cal-today-btn" title="Ir a hoy">
+            Hoy
+        </a>
+
+        <div style="flex:1;"></div>
+
+        <!-- Filtro sala -->
+        <form method="get" id="filterForm" style="display:flex; gap:8px; align-items:center;">
+            <input type="hidden" name="date" value="{{ current_date }}">
+            <select name="room" class="filter-select" onchange="document.getElementById('filterForm').submit()">
+                <option value="">Todas las salas</option>
+                {% for r in all_rooms %}
+                    <option value="{{ r.emailAddress }}" {% if room_filter == r.emailAddress %}selected{% endif %}>
+                        {{ r.displayName }}
+                    </option>
+                {% endfor %}
+            </select>
+            <select name="status" class="filter-select" onchange="document.getElementById('filterForm').submit()">
+                <option value="">Todos los estados</option>
+                <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>Confirmadas</option>
+                <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Canceladas</option>
+            </select>
+        </form>
+
+        <!-- Leyenda -->
+        <div style="display:flex; gap:10px; align-items:center; font-size:0.72rem; color:var(--text-muted);">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cal-confirmed-bg);border-left:3px solid var(--navy);margin-right:4px;"></span>Confirmada</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cal-progress-bg);border-left:3px solid var(--gold);margin-right:4px;"></span>En proceso</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cal-cancelled-bg);border-left:3px solid var(--status-err);margin-right:4px;"></span>Cancelada</span>
+        </div>
+    </div>
+</div>
+
+<!-- Calendario -->
+<div class="cal-container">
+    <!-- Header días -->
+    <div class="cal-header-row">
+        <div class="cal-header-time"></div>
+        {% for day in days_data %}
+        <div class="cal-header-day {% if day.is_today %}cal-day-today{% endif %}">
+            <div class="cal-day-name">{{ day.short }}</div>
+            {% if day.is_today %}
+                <div class="cal-day-number" style="display:flex; align-items:center; justify-content:center; width:34px; height:34px; background:var(--gold-soft); border:1px solid var(--gold-border); border-radius:50%; margin:4px auto 0; font-size:1rem; color:var(--gold);">{{ day.number }}</div>
+            {% else %}
+                <div class="cal-day-number" style="margin-top:4px;">{{ day.number }}</div>
+            {% endif %}
+            <div style="font-size:0.62rem; color:var(--text-light); margin-top:2px;">{{ day.month }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Cuerpo del calendario -->
+    <div class="cal-body" id="calBody">
+        <!-- Columna de horas -->
+        <div class="cal-time-col" id="timeCol">
+            {% for hour in hours_range %}
+            <div class="cal-time-slot">{{ hour }}:00</div>
+            {% endfor %}
+        </div>
+
+        <!-- Columnas de días -->
+        {% for day in days_data %}
+        <div class="cal-day-col" id="dayCol-{{ day.weekday }}" data-iso="{{ day.iso }}">
+            {% for hour in hours_range %}
+            <div class="cal-hour-line"></div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ===================== MODAL DETALLE DE RESERVA ===================== -->
+<div class="booking-modal-overlay" id="bookingModalOverlay" onclick="closeModalOnOverlay(event)">
+    <div class="booking-modal" id="bookingModal">
+        <!-- Cargando estado -->
+        <div id="modalLoading" style="padding:60px; text-align:center;">
+            <div class="admin-spinner" style="width:32px;height:32px;border-width:3px;margin:0 auto 16px;"></div>
+            <div style="color:var(--text-muted); font-size:0.85rem;">Cargando detalle...</div>
+        </div>
+        <!-- Contenido (oculto hasta que carga) -->
+        <div id="modalContent" style="display:none;">
+            <div class="booking-modal-header">
+                <div>
+                    <div style="font-size:0.65rem; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.5); margin-bottom:4px;">Detalle de Reserva</div>
+                    <div class="booking-modal-title" id="modalSubject">—</div>
+                </div>
+                <button class="booking-modal-close" onclick="closeModal()" aria-label="Cerrar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="booking-modal-status" style="padding: 0 24px 16px;">
+                <span class="status-chip" id="modalStatusChip">—</span>
+            </div>
+
+            <div class="booking-modal-body">
+                <div class="modal-detail-grid">
+                    <!-- Solicitante -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-person-fill"></i> Solicitante</div>
+                        <div class="modal-detail-value" id="modalUserName">—</div>
+                    </div>
+                    <!-- Correo -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-envelope-fill"></i> Correo</div>
+                        <div class="modal-detail-value" id="modalUserEmail" style="font-size:0.82rem;">—</div>
+                    </div>
+                    <!-- Sala -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-door-open-fill"></i> Sala Reservada</div>
+                        <div class="modal-detail-value" id="modalRoomName">—</div>
+                    </div>
+                    <!-- Fecha -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-calendar3"></i> Fecha</div>
+                        <div class="modal-detail-value" id="modalDate">—</div>
+                    </div>
+                    <!-- Hora inicio -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-play-circle-fill"></i> Hora Inicio</div>
+                        <div class="modal-detail-value" id="modalStartTime">—</div>
+                    </div>
+                    <!-- Hora fin -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-stop-circle-fill"></i> Hora Final</div>
+                        <div class="modal-detail-value" id="modalEndTime">—</div>
+                    </div>
+                    <!-- Rango completo -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-arrows-expand"></i> Rango Completo</div>
+                        <div class="modal-detail-value" id="modalFullRange">—</div>
+                    </div>
+                    <!-- Duración -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-hourglass-split"></i> Duración Total</div>
+                        <div class="modal-detail-value" id="modalDuration">—</div>
+                    </div>
+                    <!-- Descripción -->
+                    <div class="modal-detail-item full">
+                        <div class="modal-detail-label"><i class="bi bi-card-text"></i> Descripción</div>
+                        <div class="modal-detail-value" id="modalDescription">—</div>
+                    </div>
+                    <!-- Elementos -->
+                    <div class="modal-detail-item full" id="modalElementosContainer" style="display:none;">
+                        <div class="modal-detail-label"><i class="bi bi-list-check"></i> Elementos Requeridos</div>
+                        <div class="modal-detail-value" id="modalElementos" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">—</div>
+                    </div>
+                </div>
+
+                <div class="modal-separator"></div>
+
+                <div class="modal-detail-grid">
+                    <!-- Estado -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-info-circle-fill"></i> Estado</div>
+                        <div class="modal-detail-value" id="modalStatusText">—</div>
+                    </div>
+                    <!-- Creado -->
+                    <div class="modal-detail-item">
+                        <div class="modal-detail-label"><i class="bi bi-clock-history"></i> Fecha Creación</div>
+                        <div class="modal-detail-value" id="modalCreatedAt" style="font-size:0.82rem;">—</div>
+                    </div>
+                    <!-- ID Microsoft -->
+                    <div class="modal-detail-item full">
+                        <div class="modal-detail-label"><i class="bi bi-microsoft"></i> ID Evento Microsoft</div>
+                        <div class="modal-detail-value mono" id="modalMsEventId">—</div>
+                    </div>
+                </div>
+
+                <!-- Cancelado por -->
+                <div id="cancelledSection" style="display:none; margin-top:16px;">
+                    <div class="modal-detail-label"><i class="bi bi-x-octagon-fill" style="color:var(--status-err);"></i> Cancelada el</div>
+                    <div class="modal-detail-value" id="modalCancelledAt" style="color:var(--status-err); font-size:0.82rem;">—</div>
+                </div>
+            </div>
+
+            <!-- Acciones -->
+            <div class="booking-modal-actions">
+                <button class="btn-admin-ghost btn-sm-admin" onclick="closeModal()">
+                    <i class="bi bi-x"></i> Cerrar
+                </button>
+                <button class="btn-admin-danger btn-sm-admin" id="btnCancelBooking" onclick="cancelBooking()">
+                    <i class="bi bi-calendar-x"></i> Cancelar Reserva
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JSON data -->
+<script>
+    const BOOKINGS = {{ bookings_json|safe }};
+    const CAL_START_HOUR = 6;
+    const SLOT_HEIGHT = 60; // px por hora
+    let currentBookingId = null;
+
+    // ---- Renderizar bloques en el calendario ----
+    function renderCalendar() {
+        BOOKINGS.forEach(b => {
+            const start = new Date(b.start_time);
+            const end = new Date(b.end_time);
+            const dayIdx = (start.getDay() + 6) % 7; // 0=Lunes
+
+            if (dayIdx > 4) return; // solo Lun-Vie
+
+            const col = document.getElementById(`dayCol-${dayIdx}`);
+            if (!col) return;
+
+            const startMin = (start.getHours() - CAL_START_HOUR) * 60 + start.getMinutes();
+            const durationMin = b.duration_min;
+
+            // Solo mostrar si está dentro del rango visible (6:00-19:00)
+            if (startMin < 0 || startMin >= (13 * 60)) return;
+
+            const topPx   = startMin; // 1px por minuto
+            const heightPx = Math.max(durationMin, 22);
+
+            const el = document.createElement('div');
+            el.className = `booking-block status-${b.display_status}`;
+            el.style.top    = `${topPx}px`;
+            el.style.height = `${heightPx}px`;
+            el.dataset.id = b.id;
+            el.title = `${b.subject} — ${b.user_name}`;
+
+            el.innerHTML = `
+                <div class="booking-block-title">${escapeHtml(b.subject)}</div>
+                ${heightPx > 34 ? `<div class="booking-block-sub">${escapeHtml(b.user_name)} · ${b.start_time.slice(11,16)}–${b.end_time.slice(11,16)}</div>` : ''}
+            `;
+
+            el.addEventListener('click', () => openModal(b.id));
+            col.appendChild(el);
+        });
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
+
+    // ---- Modal ----
+    function openModal(bookingId) {
+        currentBookingId = bookingId;
+        const overlay = document.getElementById('bookingModalOverlay');
+        const loading = document.getElementById('modalLoading');
+        const content = document.getElementById('modalContent');
+
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        loading.style.display = 'block';
+        content.style.display = 'none';
+
+        fetch(`/api/booking/${bookingId}/`)
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('modalSubject').textContent   = data.subject;
+                document.getElementById('modalUserName').textContent  = data.user_name;
+                document.getElementById('modalUserEmail').textContent = data.user_email;
+                document.getElementById('modalRoomName').textContent  = data.room_name;
+                document.getElementById('modalDate').textContent      = data.date;
+                document.getElementById('modalStartTime').textContent = data.start_time;
+                document.getElementById('modalEndTime').textContent   = data.end_time;
+                document.getElementById('modalFullRange').textContent = data.full_range;
+                document.getElementById('modalDuration').textContent  = data.duration;
+                document.getElementById('modalDescription').textContent = data.description;
+                document.getElementById('modalStatusText').textContent  = data.status_display;
+                document.getElementById('modalCreatedAt').textContent  = data.created_at;
+                document.getElementById('modalMsEventId').textContent  = data.microsoft_event_id;
+
+                // Elementos
+                const elContainer = document.getElementById('modalElementosContainer');
+                const elDiv = document.getElementById('modalElementos');
+                if (data.elementos && data.elementos.length > 0) {
+                    elContainer.style.display = 'block';
+                    elDiv.innerHTML = data.elementos.map(e => `<span class="badge" style="background:#E2E8F0; color:#1E293B; border:1px solid #CBD5E1; padding:4px 8px; font-weight:500;"><i class="bi ${e.icon}"></i> ${e.name}</span>`).join('');
+                } else {
+                    elContainer.style.display = 'none';
+                }
+
+                // Status chip
+                const chip = document.getElementById('modalStatusChip');
+                chip.className = 'status-chip';
+                if (data.status === 'confirmed') {
+                    chip.classList.add('chip-confirmed');
+                    chip.innerHTML = '<i class="bi bi-check-circle-fill"></i> Confirmada';
+                } else {
+                    chip.classList.add('chip-cancelled');
+                    chip.innerHTML = '<i class="bi bi-x-circle-fill"></i> Cancelada';
+                }
+
+                // Botón cancelar
+                const btnCancel = document.getElementById('btnCancelBooking');
+                if (data.status === 'cancelled') {
+                    btnCancel.disabled = true;
+                    btnCancel.innerHTML = '<i class="bi bi-x-circle"></i> Ya cancelada';
+                } else {
+                    btnCancel.disabled = false;
+                    btnCancel.innerHTML = '<i class="bi bi-calendar-x"></i> Cancelar Reserva';
+                }
+
+                // Sección cancelado
+                if (data.cancelled_at) {
+                    document.getElementById('cancelledSection').style.display = 'block';
+                    document.getElementById('modalCancelledAt').textContent = data.cancelled_at;
+                } else {
+                    document.getElementById('cancelledSection').style.display = 'none';
+                }
+
+                loading.style.display = 'none';
+                content.style.display = 'block';
+            })
+            .catch(() => {
+                loading.innerHTML = '<div style="color:var(--status-err); padding:40px; text-align:center;"><i class="bi bi-exclamation-triangle" style="font-size:2rem;"></i><p style="margin-top:12px;">Error al cargar el detalle.</p></div>';
+            });
+    }
+
+    function closeModal() {
+        document.getElementById('bookingModalOverlay').classList.remove('open');
+        document.body.style.overflow = '';
+        currentBookingId = null;
+    }
+
+    function closeModalOnOverlay(e) {
+        if (e.target === document.getElementById('bookingModalOverlay')) closeModal();
+    }
+
+    function cancelBooking() {
+        if (!currentBookingId) return;
+        if (!confirm('¿Confirma la cancelación de esta reserva? Esta acción eliminará el evento en Microsoft 365 y no se puede deshacer.')) return;
+
+        const btn = document.getElementById('btnCancelBooking');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="admin-spinner" style="width:14px;height:14px;border-width:2px;"></span> Cancelando...';
+
+        fetch(`/api/booking/${currentBookingId}/cancel/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                closeModal();
+                // Actualizar bloque visual en el calendario
+                const block = document.querySelector(`.booking-block[data-id="${currentBookingId}"]`);
+                if (block) {
+                    block.classList.remove('status-confirmed', 'status-in-progress');
+                    block.classList.add('status-cancelled');
+                }
+                showToast(data.message, 'success');
+            } else {
+                showToast(data.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-calendar-x"></i> Cancelar Reserva';
+            }
+        })
+        .catch(() => {
+            showToast('Error de red al procesar la cancelación.', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-calendar-x"></i> Cancelar Reserva';
+        });
+    }
+
+    function getCsrf() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let c of cookies) {
+            const [k, v] = c.trim().split('=');
+            if (k === name) return decodeURIComponent(v);
+        }
+        return '';
+    }
+
+    function showToast(msg, type) {
+        const t = document.createElement('div');
+        t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 20px;border-radius:10px;font-size:0.85rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.15);animation:modal-slide-up 0.3s ease;color:#fff;background:${type==='success'?'var(--status-ok)':'var(--status-err)'};`;
+        t.innerHTML = `<i class="bi bi-${type==='success'?'check-circle':'exclamation-triangle'} me-2"></i>${msg}`;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 4000);
+    }
+
+    // Teclado: Escape cierra modal
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // Inicializar
+    document.addEventListener('DOMContentLoaded', renderCalendar);
+</script>
+{% endblock %}

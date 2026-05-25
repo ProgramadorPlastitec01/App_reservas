@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Mis Reservas - Pastitec Salas{% endblock %}
+
+{% block content %}
+<div class="row mb-5 align-items-center">
+    <div class="col-md-8">
+        <span class="text-gold fw-bold small text-uppercase letter-spacing-1 mb-2 d-block">Gestión de Espacios</span>
+        <h1 class="display-5 fw-bold mb-2">Mis Reservas</h1>
+        <p class="text-muted">Historial y estado de tus salas reservadas en Microsoft 365.</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'reservas:home' %}" class="btn btn-outline-navy px-4 rounded-pill">
+            <i class="bi bi-plus-lg me-2"></i>Nueva Reserva
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-premium rounded-4 overflow-hidden">
+    <div class="card-header bg-white border-0 py-4 px-4">
+        <h5 class="serif-title mb-0">Listado de Actividades</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 text-navy small fw-bold py-3">SALA / RECURSO</th>
+                        <th class="text-navy small fw-bold py-3">FECHA Y HORARIO</th>
+                        <th class="text-navy small fw-bold py-3">ASUNTO</th>
+                        <th class="text-navy small fw-bold py-3">ELEMENTOS</th>
+                        <th class="text-navy small fw-bold py-3">SOLICITANTE</th>
+                        <th class="text-center text-navy small fw-bold py-3">ESTADO MS</th>
+                        <th class="text-end pe-4 text-navy small fw-bold py-3">REGISTRO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="icon-box-sm bg-navy text-white me-3">
+                                    <i class="bi bi-door-closed"></i>
+                                </div>
+                                <div>
+                                    <span class="fw-bold text-navy d-block">{{ booking.room_name }}</span>
+                                    <small class="text-muted">{{ booking.room_email }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-calendar3 text-gold me-2"></i>
+                                <div>
+                                    <span class="d-block small fw-bold">{{ booking.start_time|date:"d M, Y" }}</span>
+                                    <span class="text-navy small">{{ booking.start_time|date:"H:i" }} - {{ booking.end_time|date:"H:i" }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-navy fw-medium">{{ booking.subject }}</span>
+                            {% if booking.description %}
+                            <i class="bi bi-info-circle ms-1 text-muted small" title="{{ booking.description }}"></i>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if booking.elementos.all %}
+                                <div class="d-flex flex-wrap gap-1" style="max-width: 120px;">
+                                    {% for e in booking.elementos.all %}
+                                        <span class="badge bg-light text-navy border" title="{{ e.name }}" style="font-size: 0.7rem;">
+                                            <i class="bi {{ e.icon }}"></i>
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small">
+                                <span class="d-block fw-bold text-navy">{{ booking.user_name }}</span>
+                                <span class="text-muted">{{ booking.user_email }}</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if booking.status == 'cancelled' %}
+                                <span class="badge bg-danger-subtle text-danger px-3 py-1 rounded-pill" style="font-size: 0.7rem;">
+                                    <i class="bi bi-x-circle me-1"></i> CANCELADA
+                                </span>
+                            {% elif booking.microsoft_event_id %}
+                                <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill" style="font-size: 0.7rem;">
+                                    <i class="bi bi-microsoft me-1"></i> SINCRONIZADO
+                                </span>
+                                {% if user.is_staff %}
+                                <a href="{% url 'reservas:cancel_booking' booking.id %}" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="return confirm('¿Está seguro de cancelar esta reserva en Microsoft 365?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-warning px-3 py-1 rounded-pill" style="font-size: 0.7rem;">
+                                    <i class="bi bi-clock-history me-1"></i> PENDIENTE
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <span class="text-muted x-small d-block">{{ booking.created_at|date:"d/m/Y" }}</span>
+                            <span class="text-muted x-small">{{ booking.created_at|date:"H:i" }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="py-5">
+                                <i class="bi bi-calendar-x display-1 text-muted opacity-25 mb-4"></i>
+                                <h4 class="text-muted">No tienes reservas registradas</h4>
+                                <p class="text-muted mb-4">Tus próximas reuniones en salas corporativas aparecerán aquí.</p>
+                                <a href="{% url 'reservas:home' %}" class="btn btn-navy px-5 rounded-pill">Reservar mi primera sala</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .icon-box-sm {
+        width: 35px;
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+    }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
+    .x-small { font-size: 0.7rem; }
+    .letter-spacing-1 { letter-spacing: 1.5px; }
+    .btn-outline-navy {
+        border-color: var(--navy-primary);
+        color: var(--navy-primary);
+    }
+    .btn-outline-navy:hover {
+        background-color: var(--navy-primary);
+        color: white;
+    }
+</style>
+{% endblock %}

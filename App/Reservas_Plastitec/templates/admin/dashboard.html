@@ -1,0 +1,358 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-value { transition: all 0.6s ease; }
+    .legend-dot {
+        width: 10px; height: 10px;
+        border-radius: 50%; display: inline-block; margin-right: 6px;
+    }
+    .activity-item + .activity-item { border-top: 1px solid var(--border); padding-top: 12px; }
+</style>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header -->
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label">
+            <i class="bi bi-grid-1x2-fill"></i> Panel Administrativo
+        </div>
+        <h1 class="page-header-title">Dashboard</h1>
+        <p class="page-header-desc">Resumen ejecutivo de actividad — actualizado en tiempo real.</p>
+    </div>
+    <a href="{% url 'reservas:home' %}" class="btn-admin-primary">
+        <i class="bi bi-plus-lg"></i> Nueva Reserva
+    </a>
+</div>
+
+<!-- ===========================
+     KPI CARDS (8 tarjetas)
+     =========================== -->
+<div class="kpi-grid">
+
+    <!-- 1. Reservas hoy -->
+    <div class="kpi-card kpi-navy">
+        <div class="kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Reservas Hoy</div>
+            <div class="kpi-value" data-target="{{ bookings_today }}">0</div>
+            <div class="kpi-sub">Confirmadas para hoy</div>
+        </div>
+    </div>
+
+    <!-- 2. Reservas del mes -->
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-icon"><i class="bi bi-calendar3-week-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Reservas del Mes</div>
+            <div class="kpi-value" data-target="{{ bookings_month }}">0</div>
+            <div class="kpi-sub">Mes en curso</div>
+        </div>
+    </div>
+
+    <!-- 3. Salas ocupadas ahora -->
+    <div class="kpi-card kpi-amber">
+        <div class="kpi-icon"><i class="bi bi-door-closed-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Salas Ocupadas</div>
+            <div class="kpi-value" data-target="{{ rooms_occupied_now }}">0</div>
+            <div class="kpi-sub">En este momento</div>
+        </div>
+    </div>
+
+    <!-- 4. Total activas -->
+    <div class="kpi-card kpi-green">
+        <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Total Activas</div>
+            <div class="kpi-value" data-target="{{ total_active }}">0</div>
+            <div class="kpi-sub">Reservas confirmadas</div>
+        </div>
+    </div>
+
+    <!-- 5. Canceladas del mes -->
+    <div class="kpi-card kpi-red">
+        <div class="kpi-icon"><i class="bi bi-x-circle-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Canceladas Mes</div>
+            <div class="kpi-value" data-target="{{ cancelled_month }}">0</div>
+            <div class="kpi-sub">Anulaciones este mes</div>
+        </div>
+    </div>
+
+    <!-- 6. Horas reservadas -->
+    <div class="kpi-card kpi-purple">
+        <div class="kpi-icon"><i class="bi bi-clock-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Horas Reservadas</div>
+            <div class="kpi-value" data-target="{{ total_hours_month }}">0</div>
+            <div class="kpi-sub">Acumuladas este mes</div>
+        </div>
+    </div>
+
+    <!-- 7. Top usuario -->
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-icon"><i class="bi bi-person-fill-check"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Usuario Frecuente</div>
+            {% if top_user %}
+                <div class="kpi-value" style="font-size:1rem; margin-top:4px;">{{ top_user.user_name|default:"—"|truncatechars:18 }}</div>
+                <div class="kpi-sub">{{ top_user.cnt }} reserva{{ top_user.cnt|pluralize }}</div>
+            {% else %}
+                <div class="kpi-value" style="font-size:1.2rem;">—</div>
+                <div class="kpi-sub">Sin datos</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 8. Sala más utilizada -->
+    <div class="kpi-card kpi-gold">
+        <div class="kpi-icon"><i class="bi bi-star-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-label">Sala Top del Mes</div>
+            {% if most_used_room %}
+                <div class="kpi-value" style="font-size:1rem; margin-top:4px;">{{ most_used_room.room_name|truncatechars:18 }}</div>
+                <div class="kpi-sub">{{ most_used_room.cnt }} reserva{{ most_used_room.cnt|pluralize }}</div>
+            {% else %}
+                <div class="kpi-value" style="font-size:1.2rem;">—</div>
+                <div class="kpi-sub">Sin datos este mes</div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ===========================
+     GRÁFICAS — FILA 1
+     =========================== -->
+<div class="chart-grid chart-grid-2" style="margin-bottom:16px;">
+
+    <!-- Barras: Reservas por mes -->
+    <div class="chart-card">
+        <div class="chart-card-header">
+            <div>
+                <div class="chart-card-title">Reservas por Mes</div>
+                <div class="chart-card-sub">Últimos 6 meses — confirmadas</div>
+            </div>
+            <i class="bi bi-bar-chart-fill" style="color:var(--navy); font-size:1.2rem; opacity:0.4;"></i>
+        </div>
+        <div class="chart-wrap" style="height:220px;">
+            <canvas id="chartMonths"></canvas>
+        </div>
+    </div>
+
+    <!-- Donut: Uso por sala -->
+    <div class="chart-card">
+        <div class="chart-card-header">
+            <div>
+                <div class="chart-card-title">Uso por Sala</div>
+                <div class="chart-card-sub">Distribución mensual</div>
+            </div>
+            <i class="bi bi-pie-chart-fill" style="color:var(--gold); font-size:1.2rem; opacity:0.6;"></i>
+        </div>
+        <div class="chart-wrap" style="height:220px; display:flex; align-items:center; justify-content:center;">
+            <canvas id="chartRooms" style="max-width:200px; max-height:200px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ===========================
+     GRÁFICAS — FILA 2 + ACTIVIDAD
+     =========================== -->
+<div style="display:grid; grid-template-columns: 1fr 1fr 340px; gap:16px; margin-bottom:24px;">
+
+    <!-- Distribución horaria -->
+    <div class="chart-card">
+        <div class="chart-card-header">
+            <div>
+                <div class="chart-card-title">Actividad por Hora</div>
+                <div class="chart-card-sub">Horas de mayor demanda</div>
+            </div>
+        </div>
+        <div class="chart-wrap" style="height:190px;">
+            <canvas id="chartHours"></canvas>
+        </div>
+    </div>
+
+    <!-- Estados de reservas -->
+    <div class="chart-card">
+        <div class="chart-card-header">
+            <div>
+                <div class="chart-card-title">Estado de Reservas</div>
+                <div class="chart-card-sub">Total histórico</div>
+            </div>
+        </div>
+        <div class="chart-wrap" style="height:190px; display:flex; align-items:center; justify-content:center;">
+            <canvas id="chartStatus" style="max-width:180px;"></canvas>
+        </div>
+    </div>
+
+    <!-- Actividad reciente -->
+    <div class="chart-card" style="padding:20px;">
+        <div class="chart-card-header" style="padding:0; margin-bottom:16px;">
+            <div>
+                <div class="chart-card-title">Actividad Reciente</div>
+                <div class="chart-card-sub">Últimas reservas</div>
+            </div>
+            <a href="{% url 'reservas:admin_reservas' %}" class="btn-admin-ghost btn-sm-admin">
+                Ver todo
+            </a>
+        </div>
+        <div class="activity-list">
+            {% for b in recent_bookings %}
+            <div class="activity-item">
+                <div class="activity-icon {% if b.status == 'confirmed' %}bg-navy text-white{% else %}bg-danger text-white{% endif %}"
+                     style="background: {% if b.status == 'confirmed' %}var(--navy){% else %}var(--status-err){% endif %}; color:#fff;">
+                    <i class="bi bi-{% if b.status == 'confirmed' %}calendar-check{% else %}x-circle{% endif %}"></i>
+                </div>
+                <div class="activity-body">
+                    <div class="activity-title" title="{{ b.subject }}">{{ b.subject|truncatechars:26 }}</div>
+                    <div class="activity-sub">{{ b.room_name|truncatechars:22 }} · {{ b.user_name|truncatechars:16 }}</div>
+                </div>
+                <div class="activity-time">{{ b.created_at|date:"d/m H:i" }}</div>
+            </div>
+            {% empty %}
+            <div class="empty-state" style="padding:24px 0;">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <div class="empty-state-desc">Sin actividad aún</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Script de Charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // ---- Contador animado KPI ----
+    document.querySelectorAll('.kpi-value[data-target]').forEach(el => {
+        const target = parseInt(el.dataset.target) || 0;
+        if (target === 0) { el.textContent = '0'; return; }
+        let start = 0;
+        const duration = 900;
+        const step = target / (duration / 16);
+        const timer = setInterval(() => {
+            start = Math.min(start + step, target);
+            el.textContent = Math.floor(start).toLocaleString('es-CO');
+            if (start >= target) clearInterval(timer);
+        }, 16);
+    });
+
+    // ---- Paleta corporativa ----
+    const NAVY  = '#1F3A34';
+    const GOLD  = '#3D7B72';
+    const BLUE  = '#3B82F6';
+    const GREEN = '#10B981';
+    const RED   = '#EF4444';
+    const PALETTE = [NAVY, GOLD, BLUE, GREEN, RED, '#8B5CF6', '#14B8A6', '#F59E0B'];
+
+    const fontDefaults = { family: "'Inter', sans-serif", size: 11 };
+    Chart.defaults.font = fontDefaults;
+    Chart.defaults.color = '#64748B';
+
+    // ---- 1. Barras: Reservas por mes ----
+    const monthsData = {{ months_data_json|safe }};
+    new Chart(document.getElementById('chartMonths'), {
+        type: 'bar',
+        data: {
+            labels: monthsData.map(d => d.month),
+            datasets: [{
+                label: 'Reservas',
+                data: monthsData.map(d => d.count),
+                backgroundColor: monthsData.map((_, i) =>
+                    i === monthsData.length - 1 ? NAVY : `rgba(31,58,52,0.2)`
+                ),
+                borderRadius: 6,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { stepSize: 1 } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ---- 2. Donut: Salas ----
+    const roomData = {{ room_usage_json|safe }};
+    if (roomData.length > 0) {
+        new Chart(document.getElementById('chartRooms'), {
+            type: 'doughnut',
+            data: {
+                labels: roomData.map(d => d.room_name),
+                datasets: [{
+                    data: roomData.map(d => d.cnt),
+                    backgroundColor: PALETTE,
+                    borderWidth: 2,
+                    borderColor: '#fff',
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: true,
+                cutout: '68%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } }
+                }
+            }
+        });
+    } else {
+        document.getElementById('chartRooms').parentElement.innerHTML =
+            '<div class="empty-state"><div class="empty-state-icon"><i class="bi bi-pie-chart"></i></div><div class="empty-state-desc">Sin datos de salas</div></div>';
+    }
+
+    // ---- 3. Barras: Distribución horaria ----
+    const hourData = {{ hour_dist_json|safe }};
+    new Chart(document.getElementById('chartHours'), {
+        type: 'bar',
+        data: {
+            labels: hourData.map(d => d.hour),
+            datasets: [{
+                label: 'Reservas',
+                data: hourData.map(d => d.count),
+                backgroundColor: `rgba(217,167,74,0.6)`,
+                borderColor: GOLD,
+                borderWidth: 1,
+                borderRadius: 4,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { stepSize: 1 } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ---- 4. Donut: Estados ----
+    const statusData = {{ status_dist_json|safe }};
+    new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: statusData.map(d => d.label),
+            datasets: [{
+                data: statusData.map(d => d.count),
+                backgroundColor: [NAVY, GOLD, RED],
+                borderWidth: 2,
+                borderColor: '#fff',
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: true,
+            cutout: '65%',
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } }
+            }
+        }
+    });
+</script>
+{% endblock %}

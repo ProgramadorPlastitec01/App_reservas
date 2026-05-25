@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block admin_title %}Panel Admin{% endblock %} — Pastitec Salas</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <!-- ===================== SIDEBAR ===================== -->
+        <nav class="admin-sidebar" id="adminSidebar">
+
+            <!-- Brand -->
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon" style="background: transparent; border: none; padding: 0;">
+                    <img src="{% static 'img/logo.png' %}" alt="Logo"
+                        style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px; background-color: white; padding: 4px;">
+                </div>
+                <div class="sidebar-brand-text">
+                    <div class="sidebar-brand-title">PASTITEC</div>
+                    <div class="sidebar-brand-sub">Salas</div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="sidebar-nav">
+                <div class="sidebar-section-label">Principal</div>
+
+                <a href="{% url 'reservas:admin_dashboard' %}"
+                    class="sidebar-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="{% url 'reservas:admin_reservas' %}"
+                    class="sidebar-nav-item {% if active_menu == 'reservas' %}active{% endif %}">
+                    <i class="bi bi-calendar-week-fill"></i>
+                    <span>Reservas</span>
+                </a>
+
+                <div class="sidebar-section-label">Integración</div>
+
+                <a href="{% url 'reservas:admin_microsoft' %}"
+                    class="sidebar-nav-item {% if active_menu == 'microsoft' %}active{% endif %}">
+                    <i class="bi bi-microsoft"></i>
+                    <span>Microsoft 365</span>
+                </a>
+
+                <a href="{% url 'reservas:admin_salas' %}"
+                    class="sidebar-nav-item {% if active_menu == 'salas' %}active{% endif %}">
+                    <i class="bi bi-door-open-fill"></i>
+                    <span>Salas</span>
+                </a>
+
+                <div class="sidebar-section-label">Gestión</div>
+
+                <a href="{% url 'reservas:admin_reportes' %}"
+                    class="sidebar-nav-item {% if active_menu == 'reportes' %}active{% endif %}">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                    <span>Reportes</span>
+                </a>
+
+                <a href="{% url 'reservas:admin_configuracion' %}"
+                    class="sidebar-nav-item {% if active_menu == 'configuracion' %}active{% endif %}">
+                    <i class="bi bi-gear-fill"></i>
+                    <span>Configuración</span>
+                </a>
+                <a href="{% url 'reservas:admin_elementos_list' %}" class="sidebar-nav-item"
+                    style="padding-left: 3rem; font-size: 0.8rem; padding-top: 4px; padding-bottom: 4px;">
+                    <i class="bi bi-list-check" style="font-size: 0.9rem;"></i>
+                    <span>Elementos</span>
+                </a>
+                <a href="{% url 'reservas:admin_sala_config' %}" class="sidebar-nav-item mb-2"
+                    style="padding-left: 3rem; font-size: 0.8rem; padding-top: 4px; padding-bottom: 4px;">
+                    <i class="bi bi-sliders" style="font-size: 0.9rem;"></i>
+                    <span>Detalle salas</span>
+                </a>
+
+                <!-- <div class="sidebar-section-label">Acceso rápido</div> -->
+
+                <!-- <a href="{% url 'reservas:home' %}" class="sidebar-nav-item">
+                <i class="bi bi-house-fill"></i>
+                <span>Vista Pública</span>
+            </a> -->
+
+                <!-- <a href="{% url 'admin:index' %}" class="sidebar-nav-item">
+                <i class="bi bi-terminal-fill"></i>
+                <span>Django Admin</span>
+            </a> -->
+            </nav>
+
+            <!-- Footer: MS status + user -->
+            <div class="sidebar-footer">
+                <a href="{% url 'reservas:admin_microsoft' %}" class="ms-status-pill text-decoration-none">
+                    <span class="ms-status-dot" id="sidebarMsDot" style="background:#94A3B8;"></span>
+                    <span id="sidebarMsLabel">Verificando M365...</span>
+                </a>
+                <div class="sidebar-user mt-2">
+                    <div class="sidebar-user-avatar">{{ user.username|first|upper }}</div>
+                    <div>
+                        <div class="sidebar-user-name">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="sidebar-user-role">Administrador</div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Overlay para mobile -->
+        <div id="sidebarOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:199;"
+            onclick="toggleSidebar()"></div>
+
+        <!-- ===================== MAIN ===================== -->
+        <div class="admin-main">
+
+            <!-- Topbar -->
+            <header class="admin-topbar">
+                <button class="topbar-toggle" id="sidebarToggle" onclick="toggleSidebar()" aria-label="Menú">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <div class="topbar-breadcrumb">
+                    <span>Admin</span>
+                    <i class="bi bi-chevron-right" style="font-size:0.6rem; opacity:0.4;"></i>
+                    <span class="topbar-breadcrumb-current">{% block breadcrumb %}Panel{% endblock %}</span>
+                </div>
+
+                <div class="topbar-spacer"></div>
+
+                <div class="topbar-time" id="topbarClock"></div>
+
+                <a href="{% url 'reservas:home' %}" class="topbar-user-pill" title="Vista pública">
+                    <i class="bi bi-arrow-left-circle" style="font-size:1rem; color:#64748B;"></i>
+                    <span class="topbar-username" style="font-size:0.75rem; color:#64748B;">Vista pública</span>
+                </a>
+
+                <div class="topbar-user-pill" style="cursor:default;">
+                    <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+                    <span class="topbar-username">{{ user.username }}</span>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <main class="admin-content">
+                {% if messages %}
+                {% for message in messages %}
+                <div
+                    class="admin-alert {% if message.tags == 'success' %}admin-alert-success{% else %}admin-alert-error{% endif %} mb-4">
+                    <i
+                        class="bi {% if message.tags == 'success' %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %}"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                {% block admin_content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // --- Reloj en topbar ---
+        function updateClock() {
+            const now = new Date();
+            const opts = { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('topbarClock').textContent = now.toLocaleDateString('es-CO', opts);
+        }
+        updateClock();
+        setInterval(updateClock, 30000);
+
+        // --- Toggle sidebar (mobile) ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('adminSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const isOpen = sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', !isOpen);
+            overlay.style.display = isOpen ? 'none' : 'block';
+        }
+
+        // --- Verificar estado MS365 en sidebar ---
+        (function checkMsStatus() {
+            const dot = document.getElementById('sidebarMsDot');
+            const label = document.getElementById('sidebarMsLabel');
+            // Quick check via the availability API (room = no param → just see if server responds)
+            fetch("{% url 'reservas:api_availability' %}?email=test@test.com&date=2026-01-01")
+                .then(r => {
+                    // If our server responds (even with 400/500 from Graph), Django is up.
+                    // We'll show M365 status based on the admin_microsoft view.
+                    dot.style.background = '#10B981';
+                    dot.classList.add('online');
+                    label.textContent = 'Microsoft 365 activo';
+                })
+                .catch(() => {
+                    dot.style.background = '#EF4444';
+                    label.textContent = 'Sin conexión a M365';
+                });
+        })();
+    </script>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

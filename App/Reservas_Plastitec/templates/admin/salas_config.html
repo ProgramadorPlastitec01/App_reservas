@@ -1,0 +1,84 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Detalle salas{% endblock %}
+{% block breadcrumb %}Detalle salas{% endblock %}
+
+{% block admin_content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-sliders"></i> Configuración</div>
+        <h1 class="page-header-title">Detalle salas</h1>
+        <p class="page-header-desc">
+            Enriquece la información de las salas de Microsoft 365 con datos visuales y locales.
+        </p>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card-body" style="padding:0;">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="padding-left: 24px;">Sala (Microsoft 365)</th>
+                    <th>Nombre a Mostrar</th>
+                    <th>Color Identificador</th>
+                    <th>Estado Local</th>
+                    <th style="text-align:right; padding-right: 24px;">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rooms %}
+                <tr>
+                    <td style="padding-left: 24px;">
+                        <div class="fw-bold text-navy">{{ r.ms_name }}</div>
+                        <div class="text-muted small">{{ r.email }}</div>
+                    </td>
+                    <td>
+                        {% if r.has_profile and r.profile.display_name %}
+                            <span class="fw-medium">{{ r.profile.display_name }}</span>
+                        {% else %}
+                            <span class="text-muted fst-italic">Por defecto (M365)</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r.has_profile %}
+                            <div class="d-flex align-items-center gap-2">
+                                <span style="display:inline-block; width:16px; height:16px; border-radius:50%; background-color:{{ r.profile.color }}; border:1px solid rgba(0,0,0,0.1);"></span>
+                                <code class="small text-muted">{{ r.profile.color }}</code>
+                            </div>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r.has_profile %}
+                            {% if r.profile.is_active %}
+                                <span class="badge bg-success-subtle text-success">Visible</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger">Oculta</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success">Visible (defecto)</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:right; padding-right: 24px;">
+                        <a href="{% url 'reservas:admin_sala_edit' r.email %}" class="btn-admin-ghost btn-sm-admin">
+                            <i class="bi bi-gear-fill"></i> Configurar
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="text-muted">
+                            <i class="bi bi-cloud-slash display-4 mb-3 d-block opacity-25"></i>
+                            No se detectaron salas o no hay conexión con M365.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Elementos de Reserva{% endblock %}
+{% block breadcrumb %}Elementos{% endblock %}
+
+{% block admin_content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <div class="page-header-label"><i class="bi bi-list-check"></i> Configuración</div>
+        <h1 class="page-header-title">Elementos de Reserva</h1>
+        <p class="page-header-desc">
+            Gestiona los recursos adicionales que se pueden solicitar al reservar una sala.
+        </p>
+    </div>
+    <a href="{% url 'reservas:admin_elemento_create' %}" class="btn-admin-primary">
+        <i class="bi bi-plus-lg"></i> Nuevo Elemento
+    </a>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card-body" style="padding:0;">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th style="padding-left: 24px;">Icono</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Orden</th>
+                    <th>Estado</th>
+                    <th style="text-align:right; padding-right: 24px;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for el in elementos %}
+                <tr>
+                    <td style="padding-left: 24px;"><i class="bi {{ el.icon }} text-navy fs-5"></i></td>
+                    <td class="fw-bold text-navy">{{ el.name }}</td>
+                    <td class="text-muted small">{{ el.description|default:"—" }}</td>
+                    <td>{{ el.order }}</td>
+                    <td>
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+                            <input class="form-check-input ms-0 me-2 mt-0" type="checkbox" role="switch" 
+                                id="switch_{{ el.id }}" {% if el.is_active %}checked{% endif %} 
+                                onchange="toggleElemento({{ el.id }}, this)" style="cursor: pointer;">
+                            <label class="form-check-label small" for="switch_{{ el.id }}" id="label_{{ el.id }}">
+                                {% if el.is_active %}<span class="text-success">Activo</span>{% else %}<span class="text-danger">Inactivo</span>{% endif %}
+                            </label>
+                        </div>
+                    </td>
+                    <td style="text-align:right; padding-right: 24px;">
+                        <a href="{% url 'reservas:admin_elemento_edit' el.id %}" class="btn-admin-ghost btn-sm-admin px-2" title="Editar">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <div class="text-muted">
+                            <i class="bi bi-inbox display-4 mb-3 d-block opacity-25"></i>
+                            No hay elementos configurados.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function toggleElemento(id, checkbox) {
+        checkbox.disabled = true;
+        fetch(`/api/elemento/${id}/toggle/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            checkbox.disabled = false;
+            if(data.success) {
+                const label = document.getElementById(`label_${id}`);
+                if(data.is_active) {
+                    label.innerHTML = '<span class="text-success">Activo</span>';
+                    checkbox.checked = true;
+                } else {
+                    label.innerHTML = '<span class="text-danger">Inactivo</span>';
+                    checkbox.checked = false;
+                }
+            } else {
+                checkbox.checked = !checkbox.checked; // revert
+                alert("Error al actualizar el estado");
+            }
+        })
+        .catch(err => {
+            checkbox.disabled = false;
+            checkbox.checked = !checkbox.checked; // revert
+            alert("Error de conexión");
+        });
+    }
+</script>
+{% endblock %}

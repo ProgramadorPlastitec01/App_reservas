@@ -1,0 +1,101 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Configurar Perfil de Sala{% endblock %}
+{% block breadcrumb %}
+<a href="{% url 'reservas:admin_sala_config' %}" class="text-decoration-none" style="color:var(--text-muted);">Detalle salas</a> <i class="bi bi-chevron-right" style="font-size:0.6rem; opacity:0.4;"></i> {{ ms_room.displayName|default:"Sala" }}
+{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <div class="page-header-label"><i class="bi bi-gear-fill"></i> Perfil Local</div>
+    <h1 class="page-header-title">Configurar: {{ ms_room.displayName|default:"Sala" }}</h1>
+</div>
+
+<div class="row">
+    <!-- Formulario de Configuración -->
+    <div class="col-lg-7 col-xl-6">
+        <div class="admin-card">
+            <div class="admin-card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">NOMBRE A MOSTRAR (Opcional)</label>
+                        <input type="text" name="display_name" class="form-control" value="{{ profile.display_name|default:'' }}" placeholder="Sobrescribe el nombre de Microsoft 365 en el portal">
+                        <div class="form-text small">M365: {{ ms_room.displayName }}</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label small fw-bold text-navy">COLOR IDENTIFICADOR</label>
+                            <input type="color" name="color" class="form-control form-control-color w-100" value="{{ profile.color|default:'#1F3A34' }}">
+                            <div class="form-text small">Color para tarjetas y calendario</div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label small fw-bold text-navy">CAPACIDAD (Opcional)</label>
+                            <input type="number" name="capacity_override" class="form-control" value="{{ profile.capacity_override|default:'' }}" placeholder="Ej: 12">
+                            <div class="form-text small">M365: {{ ms_room.capacity|default:"No definida" }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">UBICACIÓN A MOSTRAR (Opcional)</label>
+                        <input type="text" name="location_display" class="form-control" value="{{ profile.location_display|default:'' }}" placeholder="Ej: Piso 2, Ala Norte">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">DESCRIPCIÓN COMERCIAL</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Descripción visible para los usuarios al reservar">{{ profile.description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-navy">NOTAS INTERNAS (Equipamiento)</label>
+                        <textarea name="equipment_notes" class="form-control" rows="2" placeholder="Notas privadas de administración (Ej: Mantenimiento pendiente)">{{ profile.equipment_notes|default:'' }}</textarea>
+                    </div>
+
+                    <div class="mb-4 d-flex align-items-center bg-light p-3 rounded-3 border">
+                        <div class="form-check form-switch fs-5 mb-0 w-100 d-flex justify-content-between align-items-center">
+                            <label class="form-check-label mt-1 fs-6 fw-bold text-navy" for="is_active" style="cursor: pointer;">Sala Visible en el Portal</label>
+                            <input class="form-check-input mt-0" type="checkbox" role="switch" name="is_active" id="is_active" {% if profile.is_active %}checked{% endif %} style="cursor: pointer;">
+                        </div>
+                    </div>
+
+                    <hr class="my-4" style="border-color: var(--border);">
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'reservas:admin_sala_config' %}" class="btn-admin-ghost">Cancelar</a>
+                        <button type="submit" class="btn-admin-primary">Guardar Configuración</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info de Microsoft 365 -->
+    <div class="col-lg-5 col-xl-4 mt-4 mt-lg-0">
+        <div class="admin-card" style="background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%);">
+            <div class="admin-card-header border-bottom">
+                <div class="admin-card-title"><i class="bi bi-microsoft me-2 text-primary"></i>Datos Origen (Solo Lectura)</div>
+            </div>
+            <div class="admin-card-body">
+                <div class="mb-3">
+                    <div class="small text-muted fw-bold mb-1">CORREO DE RECURSO</div>
+                    <div class="font-monospace small bg-white p-2 border rounded">{{ ms_room.emailAddress }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-muted fw-bold mb-1">NOMBRE EN DIRECTORIO</div>
+                    <div class="bg-white p-2 border rounded small">{{ ms_room.displayName }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-muted fw-bold mb-1">ID DE RECURSO</div>
+                    <div class="font-monospace small bg-white p-2 border rounded" style="word-break: break-all; font-size: 0.7rem;">{{ ms_room.id }}</div>
+                </div>
+                <div class="mb-0">
+                    <div class="small text-muted fw-bold mb-1">UBICACIÓN M365</div>
+                    <div class="bg-white p-2 border rounded small">{{ ms_room.building|default:"No especificada" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

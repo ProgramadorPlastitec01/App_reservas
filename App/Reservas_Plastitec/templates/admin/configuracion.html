@@ -1,0 +1,200 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_title %}Configuración{% endblock %}
+{% block breadcrumb %}Configuración{% endblock %}
+
+{% block admin_content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-label"><i class="bi bi-gear-fill"></i> Sistema</div>
+    <h1 class="page-header-title">Configuración</h1>
+    <p class="page-header-desc">Información técnica del sistema y parámetros de operación.</p>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+
+    <!-- Módulo Elementos -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-list-check me-2"></i>Elementos de Reserva</div>
+            <a href="{% url 'reservas:admin_elementos_list' %}" class="btn-admin-ghost btn-sm-admin">
+                <i class="bi bi-gear"></i> Gestionar
+            </a>
+        </div>
+        <div class="admin-card-body">
+            <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 0;">Configura los recursos, equipos y elementos adicionales (ej: Video Beam, Portátil) que los usuarios pueden solicitar al realizar una reserva.</p>
+        </div>
+    </div>
+
+    <!-- Módulo Perfiles Salas -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-sliders me-2"></i>Perfiles de Salas</div>
+            <a href="{% url 'reservas:admin_sala_config' %}" class="btn-admin-ghost btn-sm-admin">
+                <i class="bi bi-gear"></i> Configurar
+            </a>
+        </div>
+        <div class="admin-card-body">
+            <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 0;">Complementa la información de Microsoft 365 con datos locales como color, descripción, capacidad visual y estado de disponibilidad en el portal.</p>
+        </div>
+    </div>
+
+    <!-- Sistema Django -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-server me-2"></i>Entorno del Sistema</div>
+            <span class="status-chip chip-confirmed" style="font-size:0.65rem;">Operativo</span>
+        </div>
+        <div class="admin-card-body" style="padding:0;">
+            <table class="admin-table">
+                <tbody>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Framework</td>
+                        <td style="font-weight:600; font-size:0.85rem;">Django {{ django_version }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Python</td>
+                        <td style="font-weight:600; font-size:0.85rem;">{{ python_version }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Base de datos</td>
+                        <td style="font-weight:600; font-size:0.85rem;">SQLite3 (local)</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Zona horaria Django</td>
+                        <td style="font-weight:600; font-size:0.85rem;">{{ timezone }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Zona horaria Microsoft</td>
+                        <td style="font-weight:600; font-size:0.85rem;">{{ ms_timezone }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Modo Debug</td>
+                        <td>
+                            <span class="status-chip chip-pending" style="font-size:0.65rem;">
+                                <i class="bi bi-exclamation-triangle-fill"></i> Activado (desarrollo)
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Seguridad corporativa -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-shield-fill-check me-2"></i>Políticas de Seguridad</div>
+        </div>
+        <div class="admin-card-body" style="padding:0;">
+            <table class="admin-table">
+                <tbody>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Autenticación</td>
+                        <td style="font-weight:600; font-size:0.85rem;">Django Auth (sesiones)</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Acceso admin</td>
+                        <td style="font-weight:600; font-size:0.85rem;">Requiere is_staff = True</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Protección CSRF</td>
+                        <td>
+                            <span class="status-chip chip-synced" style="font-size:0.65rem;">
+                                <i class="bi bi-check-circle-fill"></i> Activa
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Dominios permitidos</td>
+                        <td>
+                            {% for d in allowed_domains %}
+                            <span class="status-chip chip-confirmed" style="font-size:0.65rem; margin-right:4px;">{{ d }}</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Credenciales Azure</td>
+                        <td style="font-size:0.82rem; color:var(--text-muted);">
+                            Archivo local <code style="background:var(--bg-page); padding:2px 6px; border-radius:4px; font-size:0.75rem;">ID_Azure.txt</code>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Integración Microsoft -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-microsoft me-2"></i>Microsoft Graph API</div>
+            <a href="{% url 'reservas:admin_microsoft' %}" class="btn-admin-ghost btn-sm-admin">
+                <i class="bi bi-arrow-right"></i> Monitor
+            </a>
+        </div>
+        <div class="admin-card-body" style="padding:0;">
+            <table class="admin-table">
+                <tbody>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Versión API</td>
+                        <td style="font-weight:600; font-size:0.85rem;">Microsoft Graph v1.0</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Flujo OAuth</td>
+                        <td style="font-weight:600; font-size:0.85rem;">Client Credentials Grant</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Scope</td>
+                        <td style="font-size:0.8rem; color:var(--gold); font-weight:600;">https://graph.microsoft.com/.default</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Librería Auth</td>
+                        <td style="font-weight:600; font-size:0.85rem;">MSAL (Microsoft Authentication Library)</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--text-muted); font-size:0.8rem;">Operaciones</td>
+                        <td style="font-size:0.78rem;">Listar salas · Consultar disponibilidad · Crear evento · Eliminar evento</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recomendaciones de producción -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div class="admin-card-title"><i class="bi bi-lightbulb-fill me-2" style="color:var(--gold);"></i>Recomendaciones de Producción</div>
+        </div>
+        <div class="admin-card-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+                <div style="width:28px; height:28px; border-radius:50%; background:var(--status-err-bg); color:var(--status-err); display:flex; align-items:center; justify-content:center; font-size:0.8rem; flex-shrink:0;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div>
+                    <div style="font-weight:600; font-size:0.82rem; color:var(--navy);">Mover credenciales a variables de entorno</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">El archivo ID_Azure.txt no debe estar en el repositorio de código.</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+                <div style="width:28px; height:28px; border-radius:50%; background:var(--status-warn-bg); color:var(--status-warn); display:flex; align-items:center; justify-content:center; font-size:0.8rem; flex-shrink:0;">
+                    <i class="bi bi-database-fill-gear"></i>
+                </div>
+                <div>
+                    <div style="font-weight:600; font-size:0.82rem; color:var(--navy);">Migrar a PostgreSQL en producción</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">SQLite3 no soporta alta concurrencia de escritura simultánea.</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+                <div style="width:28px; height:28px; border-radius:50%; background:var(--status-ok-bg); color:var(--status-ok); display:flex; align-items:center; justify-content:center; font-size:0.8rem; flex-shrink:0;">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div>
+                    <div style="font-weight:600; font-size:0.82rem; color:var(--navy);">Desactivar DEBUG en producción</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Configurar ALLOWED_HOSTS con el dominio real del servidor.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

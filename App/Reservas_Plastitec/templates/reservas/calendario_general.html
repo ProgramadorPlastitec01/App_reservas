@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario Semanal - Pastitec Salas{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --cal-bg: #f8f7f2;
+        --cal-border: #e2e2e2;
+        --reserved-bg: #fdf0ee;
+        --reserved-text: #c0392b;
+        --my-booking-bg: #e9ecef;
+        --my-booking-text: #2c3e50;
+    }
+
+    body { background-color: var(--cal-bg); }
+
+    .info-banner {
+        background: white;
+        border: 1px solid var(--cal-border);
+        border-radius: 12px;
+        padding: 15px 25px;
+        font-size: 0.9rem;
+        color: #666;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .calendar-nav {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 25px 0;
+    }
+
+    .btn-nav {
+        width: 35px;
+        height: 35px;
+        border-radius: 8px;
+        border: 1px solid var(--cal-border);
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #333;
+        transition: all 0.2s;
+    }
+
+    .btn-nav:hover { background: #eee; }
+
+    .week-label {
+        font-family: var(--font-serif);
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: var(--navy-primary);
+    }
+
+    .legend {
+        display: flex;
+        gap: 25px;
+        margin-bottom: 25px;
+        font-size: 0.85rem;
+        color: #555;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.1); }
+
+    .calendar-card {
+        background: white;
+        border: 1px solid var(--cal-border);
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    }
+
+    .cal-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .cal-table th, .cal-table td {
+        border: 1px solid var(--cal-border);
+        height: 55px;
+        vertical-align: middle;
+        position: relative;
+    }
+
+    .cal-header {
+        background: #fdfdfd;
+        text-align: center;
+        padding: 15px 0;
+    }
+
+    .day-name { font-size: 0.7rem; font-weight: bold; color: #999; text-uppercase; margin-bottom: 5px; }
+    .day-number { font-family: var(--font-serif); font-size: 1.4rem; font-weight: bold; color: var(--navy-primary); }
+    .today-number { color: var(--gold-accent) !important; }
+
+    .time-col {
+        width: 80px;
+        text-align: center;
+        color: #888;
+        font-size: 0.75rem;
+        font-weight: 500;
+        background: #fdfdfd;
+    }
+
+    /* Booking Blocks */
+    .booking-block {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        right: 4px;
+        bottom: 4px;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        display: flex;
+        align-items: flex-start;
+        transition: transform 0.2s;
+    }
+
+    .block-reserved {
+        background-color: var(--reserved-bg);
+        color: var(--reserved-text);
+        border-left: 3px solid var(--reserved-text);
+    }
+
+    .block-mine {
+        background-color: var(--my-booking-bg);
+        color: var(--my-booking-text);
+        border-left: 3px solid var(--my-booking-text);
+    }
+
+    .room-selector-container {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Banner Informativo -->
+<div class="info-banner mb-4">
+    <i class="bi bi-info-circle text-gold fs-4"></i>
+    <div>
+        <strong>Horario disponible:</strong> Lunes a Viernes · 6:00 am – 6:00 pm. 
+        <span class="ms-2 opacity-75">Puedes reservar salas ocupadas para horarios futuros. Haz clic en un slot libre para iniciar la reserva.</span>
+    </div>
+</div>
+
+<!-- Selector de Sala y Navegación -->
+<div class="d-flex justify-content-between align-items-end">
+    <div>
+        <div class="room-selector-container">
+            <label class="small fw-bold text-muted text-uppercase mb-2 d-block">Seleccionar Sala</label>
+            <select class="form-select border-0 shadow-sm rounded-pill px-4" style="width: 300px;" onchange="location.href='?room=' + this.value">
+                {% for r in all_rooms %}
+                    <option value="{{ r.emailAddress }}" {% if r.emailAddress == current_room_email %}selected{% endif %}>{{ r.displayName }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="calendar-nav">
+            <a href="?room={{ current_room_email }}&date={{ prev_week }}" class="btn-nav text-decoration-none"><i class="bi bi-chevron-left"></i></a>
+            <span class="week-label">{{ week_range }}</span>
+            <a href="?room={{ current_room_email }}&date={{ next_week }}" class="btn-nav text-decoration-none"><i class="bi bi-chevron-right"></i></a>
+        </div>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><div class="dot" style="background: var(--reserved-bg);"></div> Horario reservado</div>
+        <div class="legend-item"><div class="dot" style="background: var(--my-booking-bg);"></div> Mi reserva</div>
+        <div class="legend-item"><div class="dot" style="background: white;"></div> Disponible (clic para reservar)</div>
+    </div>
+</div>
+
+<!-- Cuadrícula del Calendario -->
+<div class="calendar-card">
+    <table class="cal-table">
+        <thead>
+            <tr>
+                <th class="time-col"></th>
+                {% for day in days_data %}
+                <th class="cal-header">
+                    <div class="day-name">{{ day.name }}</div>
+                    <div class="day-number {% if day.is_today %}today-number{% endif %}">{{ day.number }}</div>
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for hour in hours_range %}
+            <tr>
+                <td class="time-col">{{ hour }}:00</td>
+                {% for day in days_data %}
+                <td onclick="location.href='{% url 'reservas:room_reserve' current_room_email %}?date={{ day.iso }}&start={{ hour }}:00'">
+                    {% for booking in day.bookings %}
+                        {% if booking.hour == hour %}
+                            <div class="booking-block {% if booking.is_mine %}block-mine{% else %}block-reserved{% endif %}">
+                                {% if booking.is_mine %}Mi reserva{% else %}Reservado{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="mt-5 text-center">
+    <p class="text-muted small">Mostrando disponibilidad para: <strong>{{ current_room_name }}</strong></p>
+</div>
+{% endblock %}

@@ -1,0 +1,457 @@
+/*
+   RESERVAS CORPORATIVAS — PUBLIC PAGES
+   Visual Refactoring: DM Sans · Premium · Minimalista Elegante
+   =====================================================
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+/* ── Design Tokens ── */
+:root {
+    /* Surfaces */
+    --bg-system:        #F4F6FA;
+    --surface:          #FFFFFF;
+
+    /* Brand */
+    --navy-primary:     #1A2332;
+    --navy-secondary:   #111827;
+    --accent:           #2E8B80;
+    --accent-dark:      #226E65;
+    --gold-soft:        rgba(46,139,128,0.10);
+    --gold-accent:      #2E8B80;
+
+    /* Status */
+    --status-available:    #10B981;
+    --status-available-bg: rgba(16,185,129,0.08);
+    --status-occupied:     #F59E0B;
+    --status-occupied-bg:  rgba(245,158,11,0.08);
+
+    /* Text */
+    --text-main:        #1A2332;
+    --text-muted:       #64748B;
+    --border-subtle:    rgba(26,35,50,0.08);
+    --divider:          #E4E8EF;
+
+    /* Geometry */
+    --radius-lg:        16px;
+    --radius-md:        10px;
+    --radius-pill:      50px;
+
+    /* Shadows */
+    --shadow-premium:   0 2px 8px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.04);
+    --shadow-hover:     0 6px 20px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+
+    /* Font */
+    --font-sans:  'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-serif: 'DM Sans', system-ui, -apple-system, sans-serif;
+
+    /* Motion */
+    --transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ── Globals ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    background-color: var(--bg-system);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, h5, .serif-title {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--navy-primary);
+    letter-spacing: -0.03em;
+}
+
+a {
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+/* ── Navbar ── */
+.navbar {
+    background: rgba(18,24,34,0.94) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 2px 16px rgba(0,0,0,0.14);
+}
+
+.navbar-brand {
+    font-family: var(--font-sans);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: #F1F5F9 !important;
+}
+
+.navbar-brand span {
+    color: #5DD6CC;
+}
+
+.nav-link {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 0.87rem;
+    color: rgba(255,255,255,0.7) !important;
+    margin-left: 1.25rem;
+    letter-spacing: -0.01em;
+    transition: var(--transition);
+}
+
+.nav-link:hover, .nav-link.active {
+    color: #5DD6CC !important;
+}
+
+/* ── Buttons ── */
+.btn-primary {
+    background-color: var(--navy-primary);
+    border-color: var(--navy-primary);
+    border-radius: var(--radius-md);
+    padding: 0.65rem 1.6rem;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: -0.01em;
+    box-shadow: 0 2px 8px rgba(26,35,50,0.15);
+    transition: var(--transition);
+}
+
+.btn-primary:hover {
+    background-color: var(--navy-secondary);
+    border-color: var(--navy-secondary);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(26,35,50,0.22);
+}
+
+.btn-outline-gold {
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    border-radius: var(--radius-md);
+    padding: 0.55rem 1.4rem;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: -0.01em;
+    transition: var(--transition);
+}
+
+.btn-outline-gold:hover {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: 0 4px 12px rgba(46,139,128,0.25);
+}
+
+/* ── Room Cards ── */
+.room-card {
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-premium);
+    transition: var(--transition);
+    height: 100%;
+}
+
+.room-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+    border-color: rgba(46,139,128,0.28);
+}
+
+.room-card .card-img-top {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    height: 130px;
+    object-fit: cover;
+}
+
+.room-card .card-title {
+    font-family: var(--font-sans);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--navy-primary);
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.03em;
+}
+
+/* ── Status Badges ── */
+.badge-status {
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.badge-available {
+    background-color: var(--status-available-bg);
+    color: #059669;
+    border: 1px solid rgba(16,185,129,0.20);
+}
+
+.badge-occupied {
+    background-color: var(--status-occupied-bg);
+    color: #D97706;
+    border: 1px solid rgba(245,158,11,0.20);
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 7px;
+    display: inline-block;
+}
+
+.dot-available { background-color: var(--status-available); }
+.dot-occupied  { background-color: var(--status-occupied); }
+
+/* ── Icon Boxes ── */
+.icon-box {
+    width: 36px;
+    height: 36px;
+    background-color: var(--bg-system);
+    border: 1px solid var(--divider);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--navy-primary);
+    margin-right: 12px;
+}
+
+/* ── Form Controls ── */
+.form-control {
+    font-family: var(--font-sans);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 400;
+    background-color: #FFFFFF;
+    color: var(--text-main);
+    transition: var(--transition);
+    letter-spacing: -0.01em;
+}
+
+.form-control:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(46,139,128,0.10);
+    outline: none;
+}
+
+.form-select {
+    font-family: var(--font-sans);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-md);
+    font-size: 0.88rem;
+    color: var(--text-main);
+    transition: var(--transition);
+}
+
+.form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(46,139,128,0.10);
+}
+
+.form-label {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--navy-primary);
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+}
+
+/* ── Stat Cards (dashboard legacy) ── */
+.stat-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 1.4rem;
+    border-left: 3px solid var(--accent);
+    box-shadow: var(--shadow-premium);
+    transition: var(--transition);
+}
+
+.stat-card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+}
+
+.stat-value {
+    font-family: var(--font-sans);
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--navy-primary);
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+
+/* ── User Avatar ── */
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.78rem;
+    box-shadow: 0 2px 8px rgba(46,139,128,0.25);
+}
+
+/* ── Premium Table ── */
+.table-premium {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid var(--divider);
+}
+
+.table-premium thead th {
+    background-color: #FAFBFC;
+    border-bottom: 1px solid var(--divider);
+    padding: 1rem 1rem;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--navy-primary);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.table-premium tbody td {
+    padding: 1rem 1rem;
+    border-bottom: 1px solid var(--divider);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--text-main);
+}
+
+.table-premium tbody tr:hover td {
+    background: #FAFBFC;
+}
+
+/* ── Login Page ── */
+.login-container {
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+    overflow: hidden;
+    border: 1px solid var(--divider);
+}
+
+.login-header {
+    background: var(--navy-primary);
+    padding: 2.5rem 2rem;
+    color: white;
+    text-align: center;
+}
+
+.login-body {
+    padding: 2.5rem;
+}
+
+/* ── Elemento Chips ── */
+.elementos-chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 8px;
+}
+
+.elemento-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    background: var(--bg-system);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: var(--transition);
+    user-select: none;
+    letter-spacing: -0.01em;
+}
+
+.elemento-chip:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    color: var(--accent);
+}
+
+.elemento-chip.selected {
+    background: var(--navy-primary);
+    color: white;
+    border-color: var(--navy-primary);
+    box-shadow: 0 4px 12px rgba(26,35,50,0.22);
+}
+
+.elemento-chip.selected i {
+    color: white !important;
+}
+
+/* ── Dropdown Styling ── */
+.dropdown-menu {
+    font-family: var(--font-sans);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--divider);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+    padding: 6px;
+}
+
+.dropdown-item {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-main);
+    border-radius: 8px;
+    padding: 8px 12px;
+    transition: var(--transition);
+    letter-spacing: -0.01em;
+}
+
+.dropdown-item:hover {
+    background: var(--bg-system);
+    color: var(--navy-primary);
+}
+
+/* ── Alerts ── */
+.alert {
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 500;
+    border-radius: var(--radius-md);
+    letter-spacing: -0.01em;
+}
+
+/* ── Footer ── */
+footer {
+    font-family: var(--font-sans);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .navbar { padding: 0.85rem 0; }
+    .room-card .card-title { font-size: 1.1rem; }
+    .login-body { padding: 1.75rem; }
+}
